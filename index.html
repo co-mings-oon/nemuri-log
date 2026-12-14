@@ -1,0 +1,818 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f1f2f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#20252b" media="(prefers-color-scheme: dark)">
+<title>ねむりログ</title>
+<meta name="description" content="就寝と起床を記録し、睡眠の履歴と統計を見返すアプリです。">
+<link rel="icon" href="./icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<link rel="manifest" href="./manifest.webmanifest">
+<style>
+:root {
+  color-scheme: light;
+  --paper: #f1f2f3;
+  --surface: #f7f8f9;
+  --ink: #25313d;
+  --muted: #586573;
+  --faint: #d5dbe1;
+  --edge: #c0c9d2;
+  --control-edge: #798694;
+  --accent: #475c72;
+  --accent-hover: #3c5063;
+  --accent-edge: #475c72;
+  --on-accent: #f7f8f9;
+  --accent-text: #344a60;
+  --selected: #e0e6ed;
+  --focus: #365f89;
+  --data: #657d94;
+  --warning: #7d4e3e;
+  --danger: #8b3b43;
+  --danger-edge: #ad6670;
+  --backdrop: #26313f66;
+  --shadow: #26313f28;
+  --ease: cubic-bezier(.2,.75,.25,1);
+  font-family: "Inter", system-ui, "Hiragino Sans", "Yu Gothic UI", Meiryo, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --paper: #20252b;
+    --surface: #292f37;
+    --ink: #e2e7ec;
+    --muted: #abb7c3;
+    --faint: #3c4652;
+    --edge: #52606e;
+    --control-edge: #8796a5;
+    --accent: #4c627a;
+    --accent-hover: #526981;
+    --accent-edge: #849ab1;
+    --on-accent: #f0f3f6;
+    --accent-text: #cfdfef;
+    --selected: #384654;
+    --focus: #b1c9e1;
+    --data: #87a1b9;
+    --warning: #ddb29d;
+    --danger: #e6aeb3;
+    --danger-edge: #b48188;
+    --backdrop: #11151ab3;
+    --shadow: #12171c66;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); min-height: 100vh; line-height: 1.55; }
+button, input, select { font: inherit; }
+button, select { cursor: pointer; }
+button { border: 0; color: inherit; background: none; transition: background .15s var(--ease), border-color .15s var(--ease), transform .15s var(--ease); }
+button:active { transform: translateY(1px); }
+button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+[hidden] { display: none !important; }
+.shell { max-width: 970px; margin: auto; padding-inline: 32px; }
+.top { border-bottom: 1px solid var(--faint); }
+.header { display: flex; align-items: center; gap: 8px; min-height: 66px; }
+.brand { font-size: 17px; font-weight: 650; white-space: nowrap; letter-spacing: .025em; }
+.nav { display: flex; gap: 8px; margin-left: auto; }
+.nav button, .settings, .secondary { min-height: 44px; padding: 6px 12px; border: 1px solid var(--control-edge); border-radius: 5px; background: var(--surface); color: var(--accent-text); font-size: 14px; white-space: nowrap; }
+.nav button:hover, .settings:hover, .secondary:hover { background: var(--selected); border-color: var(--accent-edge); }
+.nav button[aria-current="page"] { background: var(--selected); border-color: var(--accent-edge); font-weight: 650; }
+main { padding-top: 38px; padding-bottom: 30px; }
+.page-heading { margin-bottom: 20px; }
+h1, h2, h3, p { margin: 0; }
+h1 { font-size: clamp(27px, 4vw, 35px); font-weight: 650; line-height: 1.35; letter-spacing: .015em; }
+h2 { font-size: 18px; line-height: 1.35; }
+h3 { font-size: 14px; }
+.date { font-size: 13px; color: var(--muted); letter-spacing: .025em; margin-bottom: 6px; }
+.card { min-width: 0; }
+.hero { max-width: 550px; border-top: 1px solid var(--edge); padding-top: 17px; }
+.hero p { font-size: 14px; color: var(--muted); margin-bottom: 12px; }
+.hero p:empty { display: none; }
+.actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.action { min-height: 53px; padding: 8px; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 6px; color: var(--accent-text); background: var(--surface); border: 1px solid var(--accent-edge); font-size: 16px; font-weight: 650; }
+.action:hover { background: var(--selected); }
+.action.is-primary { background: var(--accent); color: var(--on-accent); }
+.action.is-primary:hover { background: var(--accent-hover); }
+.hero-links { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+#cancel-pending { grid-column: 1 / -1; justify-self: start; }
+.card-head { margin-bottom: 9px; }
+.num { font-variant-numeric: tabular-nums; }
+.stats-section, .history-section { margin-top: 9px; }
+.segmented { display: inline-flex; align-items: center; border: 1px solid var(--control-edge); border-radius: 6px; overflow: hidden; background: var(--surface); }
+.segmented button { min-height: 42px; padding: 0 12px; white-space: nowrap; color: var(--muted); font-size: 13px; }
+.segmented button + button { border-left: 1px solid var(--control-edge); }
+.segmented button:focus-visible { outline-offset: -3px; }
+.segmented button[aria-pressed="true"] { background: var(--selected); color: var(--accent-text); font-weight: 650; }
+.segmented button:hover { color: var(--accent-text); }
+.metrics { display: grid; grid-template-columns: 1.24fr 1fr 1fr 1.18fr; border-block: 1px solid var(--faint); margin-bottom: 18px; }
+.metric { min-width: 0; border-left: 1px solid var(--faint); padding: 12px 13px; min-height: 91px; }
+.metric:first-child { border-left: 0; padding-left: 0; }
+.metric.primary strong { color: var(--accent-text); }
+.metric-title { font-size: 13px; color: var(--muted); }
+.metric strong { display: block; margin: 4px 0 2px; font-size: clamp(20px, 3vw, 26px); line-height: 1.24; }
+.metric small, .muted, .help, .empty { font-size: 13px; color: var(--muted); }
+.metric small { display: block; overflow-wrap: anywhere; }
+.chart-meta { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 7px; margin-bottom: 6px; }
+.legend { display: flex; flex-wrap: wrap; gap: 12px; color: var(--muted); font-size: 12px; }
+.legend span:before { content: ""; display: inline-block; width: 9px; height: 6px; background: var(--data); border-radius: 2px; margin-right: 5px; }
+.legend span:nth-child(2):before { background: var(--warning); }
+.legend span:nth-child(3):before { height: 0; border-top: 1px dashed var(--muted); background: none; border-radius: 0; vertical-align: middle; }
+.timeline { position: relative; padding: 2px 0 0; }
+.axis, .timeline-row { display: grid; grid-template-columns: 54px minmax(0, 1fr) 68px; gap: 7px; align-items: center; }
+.axis { height: 23px; font-size: 11px; color: var(--muted); }
+.axis-scale, .track { position: relative; }
+.axis-scale span { position: absolute; top: 50%; transform: translate(-50%, -50%); white-space: nowrap; }
+.axis-scale span:first-child { transform: translate(0, -50%); }
+.axis-scale span:last-child { transform: translate(-100%, -50%); }
+.timeline-row { min-height: 25px; font-size: 12px; border-top: 1px solid var(--faint); }
+.timeline-row:last-child { border-bottom: 1px solid var(--faint); }
+.track { height: 24px; min-width: 0; }
+.grid-mark, .target-mark { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--faint); pointer-events: none; }
+.target-mark { z-index: 2; background: none; border-left: 1px dashed var(--muted); }
+.interval { position: absolute; top: 8px; height: 8px; border-radius: 2px; background: var(--data); min-width: 2px; }
+.row-note { white-space: nowrap; color: var(--muted); text-align: right; }
+.row-zero .row-note, .row-incomplete .row-note { color: var(--warning); }
+.period-extra { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 15px; }
+.period-extra > div { border-top: 1px solid var(--faint); padding-top: 9px; font-size: 13px; }
+.period-extra strong { display: block; color: var(--accent-text); font-size: 14px; margin-top: 2px; }
+.duration-list { margin-top: 11px; }
+.duration-list summary { cursor: pointer; font-size: 13px; color: var(--accent-text); width: fit-content; text-underline-offset: 3px; }
+.duration-list summary:hover { text-decoration: underline; }
+.duration-rows { display: grid; gap: 5px; margin-top: 10px; }
+.duration-row { display: grid; grid-template-columns: 54px minmax(0, 1fr) 68px; gap: 7px; align-items: center; font-size: 11px; }
+.duration-track { height: 7px; background: var(--selected); border-radius: 2px; overflow: hidden; }
+.duration-fill { height: 100%; background: var(--data); border-radius: 2px; }
+.history-list { border-top: 1px solid var(--edge); }
+.history-button { display: grid; grid-template-columns: minmax(85px, .65fr) minmax(0, 1fr) auto auto; gap: 12px; align-items: center; text-align: left; width: 100%; padding: 10px 5px; border-bottom: 1px solid var(--faint); min-height: 48px; font-size: 13px; }
+.history-button:hover { background: var(--selected); }
+.history-button time { font-weight: 650; }
+.history-state { color: var(--muted); overflow-wrap: anywhere; }
+.chevron { color: var(--accent-text); font-size: 17px; }
+.empty { padding: 12px 0 5px; }
+.notice { margin-top: 9px; font-size: 13px; color: var(--accent-text); }
+.error { color: var(--danger); font-size: 13px; min-height: 0; }
+.storage-note { margin-top: 16px; color: var(--muted); font-size: 13px; }
+dialog { color: var(--ink); border: 1px solid var(--edge); border-radius: 9px; background: var(--surface); padding: 0; width: min(550px, calc(100% - 26px)); max-height: calc(100% - 26px); box-shadow: 0 12px 40px var(--shadow); }
+dialog[open] { animation: arrive .18s var(--ease); }
+dialog::backdrop { background: var(--backdrop); }
+@keyframes arrive { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+.dialog-content { padding: 18px; }
+.dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 13px; }
+.close { border: 1px solid var(--control-edge); border-radius: 5px; width: 44px; height: 44px; font-size: 19px; }
+.close:hover { background: var(--selected); }
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+.form-group { display: grid; gap: 4px; font-size: 13px; color: var(--accent-text); min-width: 0; }
+.form-group input, .form-group select { width: 100%; min-width: 0; min-height: 44px; border: 1px solid var(--control-edge); border-radius: 5px; padding: 6px 8px; background: var(--surface); color: var(--ink); font-size: 16px; }
+.form-actions { display: flex; gap: 7px; flex-wrap: wrap; justify-content: flex-end; align-items: center; margin-top: 13px; }
+.primary-button { min-height: 44px; border: 1px solid var(--accent-edge); border-radius: 5px; padding: 7px 15px; background: var(--accent); color: var(--on-accent); font-weight: 650; }
+.primary-button:hover { background: var(--accent-hover); }
+.remove-record { margin-right: auto; color: var(--danger); }
+.interval-editor { border: 1px solid var(--faint); border-radius: 5px; padding: 9px; margin: 8px 0 0; min-width: 0; }
+.interval-editor legend { font-size: 12px; color: var(--muted); padding: 0 5px; }
+.interval-editor .help { margin: 6px 0; }
+.interval-editor .details { margin-top: 7px; }
+.interval-editor .details summary { cursor: pointer; font-size: 13px; color: var(--accent-text); }
+.interval-editor .details .form-grid { margin-top: 6px; }
+.interval-editor .remove-session { min-height: 32px; padding: 4px 0; color: var(--danger); font-size: 13px; }
+#add-session { margin-top: 9px; }
+#delete-confirm { border: 1px solid var(--danger-edge); border-radius: 5px; padding: 9px; margin-top: 9px; }
+#save-error:not(:empty), #settings-error:not(:empty) { margin-top: 9px; }
+@media (max-width: 650px) {
+  .shell { padding-inline: 17px; }
+  .header { display: grid; grid-template-columns: 1fr auto; gap: 7px; padding-block: 8px; }
+  .nav { grid-row: 2; grid-column: 1/-1; gap: 7px; margin-left: 0; }
+  .nav button { flex: 1; }
+  main { padding-top: 21px; }
+  .page-heading { margin-bottom: 14px; }
+  .hero { padding-top: 13px; }
+  .action { min-height: 48px; }
+  .metrics { grid-template-columns: 1fr 1fr; }
+  .metric { min-height: 74px; padding: 8px; }
+  .metric:nth-child(3) { border-left: 0; padding-left: 0; }
+  .metric:nth-child(n+3) { border-top: 1px solid var(--faint); }
+  .axis, .timeline-row, .duration-row { grid-template-columns: 38px minmax(0, 1fr) 53px; gap: 4px; }
+  .timeline-row { font-size: 11px; }
+  .history-button { grid-template-columns: minmax(60px, .6fr) minmax(0, 1fr) auto auto; gap: 5px; padding: 8px 4px; font-size: 12px; }
+  .form-grid.times { grid-template-columns: 1fr; }
+  .dialog-content { padding: 13px; }
+}
+@media (max-width: 350px) {
+  .segmented button { padding-inline: 8px; }
+  .history-button { grid-template-columns: 60px minmax(0, 1fr) auto; }
+  .history-button .chevron { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="shell header">
+    <div class="brand">ねむりログ</div>
+    <nav class="nav" aria-label="メイン">
+      <button type="button" data-view="today" aria-current="page">今日</button>
+      <button type="button" data-view="stats">統計</button>
+      <button type="button" data-view="history">履歴</button>
+    </nav>
+    <button class="settings" type="button" id="open-settings">目標設定</button>
+  </div>
+</header>
+<main class="shell">
+  <div class="page-heading"><p class="date" id="today-date"></p><h1 id="page-title">今日の記録</h1></div>
+  <section class="hero" id="today-panel" aria-labelledby="page-title">
+    <p id="record-state"></p>
+    <div class="actions">
+      <button class="action is-primary" type="button" id="sleep-now"><span id="sleep-label">就寝</span></button>
+      <button class="action" type="button" id="wake-now">起床</button>
+    </div>
+    <div class="hero-links">
+      <button class="secondary" type="button" id="manual-today">時刻を入力</button>
+      <button class="secondary" type="button" id="no-sleep">寝なかった</button>
+      <button class="secondary" type="button" id="cancel-pending" hidden>就寝入力を取り消す</button>
+    </div>
+  </section>
+  <p class="notice" id="notice" role="status" aria-live="polite"></p>
+  <p class="error" role="alert" id="storage-error" hidden></p>
+  <section class="card stats-section" id="stats-panel" aria-labelledby="page-title" hidden>
+    <div class="card-head">
+      <div class="segmented" role="group" aria-label="集計期間">
+        <button type="button" data-range="7" aria-pressed="true">7日間</button>
+        <button type="button" data-range="30" aria-pressed="false">30日間</button>
+      </div>
+    </div>
+    <div id="statistics"></div>
+  </section>
+  <section class="card history-section" id="history-panel" aria-labelledby="page-title" hidden>
+    <div class="card-head"><button class="secondary" type="button" id="add-record">＋ 記録を追加</button></div>
+    <div id="history-list" class="history-list"></div>
+    <p class="storage-note">記録と目標は、この端末のブラウザに保存されます。別の端末やブラウザへの同期はありません。</p>
+  </section>
+</main>
+
+<dialog id="editor" aria-labelledby="editor-heading">
+  <form class="dialog-content" id="editor-form">
+    <div class="dialog-head"><h2 id="editor-heading">睡眠を記録</h2><button class="close" type="button" data-close="editor" aria-label="閉じる">×</button></div>
+    <div class="form-grid">
+      <label class="form-group">起床日<input id="record-date" type="date" required></label>
+      <label class="form-group">その日の状態<select id="record-kind"><option value="sleep">睡眠を記録</option><option value="none">寝なかった</option></select></label>
+    </div>
+    <div id="sleep-fields">
+      <p class="help" style="margin-top:9px">時刻が片方だけでも保存できます。夜中に起きていた時間などは必要に応じて追加できます。</p>
+      <div id="interval-editor"></div>
+      <button class="secondary" type="button" id="add-session">＋ 昼寝・分割睡眠を追加</button>
+    </div>
+    <p id="none-hint" class="help" style="margin-top:10px" hidden>その日の睡眠合計を0時間と記録します。</p>
+    <p id="save-error" class="error" role="alert"></p>
+    <div id="delete-confirm" hidden><p class="help">この日の睡眠記録を削除しますか？</p><div class="form-actions"><button class="secondary" type="button" id="delete-cancel">戻る</button><button class="secondary remove-record" type="button" id="delete-record">削除する</button></div></div>
+    <div class="form-actions" id="editor-actions">
+      <button class="secondary remove-record" type="button" id="show-delete" hidden>この記録を削除</button>
+      <button class="primary-button" type="submit">保存する</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="preferences" aria-labelledby="settings-heading">
+  <form class="dialog-content" id="settings-form">
+    <div class="dialog-head"><h2 id="settings-heading">睡眠の目標</h2><button class="close" type="button" data-close="preferences" aria-label="閉じる">×</button></div>
+    <div class="form-grid">
+      <label class="form-group">就寝時刻<input type="time" id="settings-bed" required></label>
+      <label class="form-group">起床時刻<input type="time" id="settings-wake" required></label>
+      <label class="form-group">睡眠時間（時間）<input id="settings-hours" type="number" min="0" max="24" required></label>
+      <label class="form-group">睡眠時間（分）<input id="settings-minutes" type="number" min="0" max="59" required></label>
+    </div>
+    <p id="settings-error" class="error" role="alert"></p>
+    <div class="form-actions"><button class="primary-button" type="submit">目標を保存</button></div>
+  </form>
+</dialog>
+<script id="sleep-logic">
+const SleepLog = (() => {
+  const minute = 60_000;
+  const defaultGoals = { bed: "23:30", wake: "07:00", duration: 420 };
+  const pad = value => String(value).padStart(2, "0");
+  const day = (date = new Date()) => [date.getFullYear(), pad(date.getMonth() + 1), pad(date.getDate())].join("-");
+  const time = date => `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  const localValue = stamp => stamp == null ? "" : `${day(new Date(stamp))}T${time(new Date(stamp))}`;
+  const localStamp = value => {
+    if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) return null;
+    const stamp = new Date(value).getTime();
+    return Number.isFinite(stamp) && localValue(stamp) === value ? stamp : null;
+  };
+  const shift = (date, amount) => {
+    const localDate = new Date(date + "T12:00");
+    localDate.setDate(localDate.getDate() + amount);
+    return day(localDate);
+  };
+  const clockMinutes = clock => {
+    const [hours, minutes] = clock.split(":").map(Number);
+    return hours * 60 + minutes;
+  };
+  const civilDay = date => Date.parse(date + "T00:00:00Z") / 86_400_000;
+  const offset = (stamp, date) => {
+    const timestamp = new Date(stamp);
+    return (civilDay(day(timestamp)) - civilDay(date)) * 1440 + clockMinutes(time(timestamp));
+  };
+  const clock = minutes => {
+    const value = (Math.round(minutes) % 1440 + 1440) % 1440;
+    return `${pad(Math.floor(value / 60))}:${pad(value % 60)}`;
+  };
+  const durationLabel = minutes => {
+    if (minutes == null) return "—";
+    const whole = Math.round(minutes);
+    if (minutes > 0 && !whole) return "1分未満";
+    const hours = Math.floor(whole / 60);
+    const rest = whole % 60;
+    return hours ? `${hours}時間${rest ? rest + "分" : ""}` : rest ? `${rest}分` : "0時間";
+  };
+  const startState = () => ({ goals: { ...defaultGoals }, pending: null, records: {} });
+  const bounded = session => session.start != null && session.end != null;
+  const sessionMinutes = session => (session.end - session.start) / minute - session.awake;
+  const mean = values => values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null;
+  const period = (end, count) => Array.from({ length: count }, (_, index) => shift(end, index - count + 1));
+  const goalsOnTimeline = goals => {
+    const wake = clockMinutes(goals.wake);
+    const bed = clockMinutes(goals.bed);
+    return { bed: bed >= wake ? bed - 1440 : bed, wake };
+  };
+  function summarizeDay(date, record) {
+    if (!record) return { date, status: "missing", sessions: [], total: null, bed: null, wake: null };
+    if (record.kind === "none") return { date, status: "none", sessions: [], total: 0, bed: null, wake: null };
+    const sessions = record.sessions;
+    const main = sessions.filter(session => session.kind === "main");
+    const complete = sessions.every(bounded);
+    const first = main.filter(item => item.start != null).map(item => offset(item.start, date)).sort((a, b) => a - b);
+    const last = main.filter(item => item.end != null).map(item => offset(item.end, date)).sort((a, b) => b - a);
+    return {
+      date, sessions, status: complete ? "sleep" : "incomplete",
+      total: complete ? sessions.reduce((sum, session) => sum + sessionMinutes(session), 0) : null,
+      bed: main.some(session => session.start == null) ? null : first[0] ?? null,
+      wake: main.some(session => session.end == null) ? null : last[0] ?? null
+    };
+  }
+  function summarize(state, end, count) {
+    const rows = period(end, count).map(date => summarizeDay(date, state.records[date]));
+    const target = goalsOnTimeline(state.goals);
+    const sleeps = rows.filter(row => row.status === "sleep");
+    const zeros = rows.filter(row => row.status === "none").length;
+    const beds = rows.filter(row => row.bed != null).map(row => row.bed);
+    const wakes = rows.filter(row => row.wake != null).map(row => row.wake);
+    const tracked = sleeps.length + zeros;
+    const total = tracked ? sleeps.reduce((sum, row) => sum + row.total, 0) : null;
+    return {
+      rows, target, sleeps: sleeps.length, zeros, tracked, total,
+      missing: rows.filter(row => row.status === "missing").length,
+      incomplete: rows.filter(row => row.status === "incomplete").length,
+      average: mean(sleeps.map(row => row.total)), averageBed: mean(beds), averageWake: mean(wakes),
+      bedTarget: [beds.filter(value => value <= target.bed).length, beds.length],
+      wakeTarget: [wakes.filter(value => value <= target.wake).length, wakes.length],
+      balance: tracked === count ? total - state.goals.duration * count : null
+    };
+  }
+  function validateRecord(date, record, records, now) {
+    if (record.kind === "none") return "";
+    if (!record.sessions.length) return "睡眠の区間を1件以上入力してください。";
+    const complete = record.sessions.filter(bounded);
+    for (const session of record.sessions) {
+      if (session.start == null && session.end == null) return "各区間に就寝か起床の時刻を入力してください。";
+      if (session.start > now || session.end > now) return "現在より後の時刻は記録できません。";
+      if (session.start != null && day(new Date(session.start)) > date) return "就寝日は起床日と同じ日か、それより前の日を選んでください。";
+      if (session.end != null && day(new Date(session.end)) !== date) return "起床の時刻は、上の「起床日」と同じ日付にしてください。";
+      if (bounded(session) && session.end <= session.start) return "起床は就寝より後の時刻にしてください。";
+      if (!Number.isInteger(session.awake) || session.awake < 0) return "差し引く時間は0分以上の整数を入力してください。";
+      if (session.awake && (!bounded(session) || sessionMinutes(session) <= 0)) return "差し引く時間は、就寝から起床までより短くしてください。";
+    }
+    const other = Object.entries(records).filter(([key, entry]) => key !== date && entry.kind === "sleep")
+      .flatMap(([, entry]) => entry.sessions.filter(bounded));
+    const overlaps = (left, right) => left.start < right.end && right.start < left.end;
+    if (complete.some((session, index) => complete.slice(index + 1).concat(other).some(candidate => overlaps(session, candidate)))) {
+      return "睡眠の区間が重なっています。就寝・起床の時刻を確認してください。";
+    }
+    return "";
+  }
+  return { startState, day, time, shift, clock, clockMinutes, localValue, localStamp, offset, durationLabel, bounded, summarizeDay, summarize, validateRecord };
+})();
+</script>
+<script id="sleep-interface">
+"use strict";
+const model = SleepLog;
+const $ = id => document.getElementById(id);
+const key = "nemuri-log.records.v1";
+const formatter = new Intl.DateTimeFormat("ja-JP", { year: "numeric", month: "long", day: "numeric", weekday: "long" });
+const shortDate = date => date.slice(5).split("-").map(Number).join("/");
+const longDate = date => formatter.format(new Date(date + "T12:00"));
+const timeNow = () => new Date();
+const currentDay = () => model.day(timeNow());
+const mins = model.durationLabel;
+const emptySession = kind => ({ kind, start: null, end: null, awake: 0 });
+const escapeText = value => String(value).replace(/[&<>"']/g, letter => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[letter]);
+const storedState = () => {
+  const raw = localStorage.getItem(key);
+  return raw === null ? model.startState() : JSON.parse(raw);
+};
+let state = model.startState();
+let storageAvailable = true;
+let view = "today";
+let days = 7;
+let editorContext = null;
+let lastDay;
+function storageFailure() {
+  storageAvailable = false;
+  $("storage-error").textContent = "このブラウザでは記録を読み書きできません。通常のブラウザタブで開き、保存が許可されているか確認してください。";
+  $("storage-error").hidden = false;
+}
+try { state = storedState(); } catch { storageFailure(); }
+
+function refreshState() {
+  try {
+    state = storedState();
+    storageAvailable = true;
+    $("storage-error").hidden = true;
+    return true;
+  } catch {
+    storageFailure();
+    return false;
+  }
+}
+function persist(next) {
+  if (!storageAvailable) return false;
+  try {
+    localStorage.setItem(key, JSON.stringify(next));
+    state = next;
+    return true;
+  } catch {
+    storageFailure();
+    return false;
+  }
+}
+function announce(message) { $("notice").textContent = message; }
+function updateRecordHeader() {
+  const pending = state.pending;
+  const today = model.summarizeDay(currentDay(), state.records[currentDay()]);
+  let description = "";
+  if (pending !== null) {
+    const start = new Date(pending);
+    description = `${model.day(start) === currentDay() ? "" : shortDate(model.day(start)) + " "}${model.time(start)} に就寝を記録しました。`;
+  } else if (today.status === "sleep") {
+    description = `今日の睡眠を ${mins(today.total)} 記録しました。`;
+  } else if (today.status === "none") {
+    description = "今日は「寝なかった」と記録しています。";
+  } else if (today.status === "incomplete") {
+    description = "今日の記録には未入力の時刻があります。";
+  }
+  $("record-state").textContent = description;
+  $("sleep-label").textContent = pending === null ? "就寝" : "就寝を押し直す";
+  $("sleep-now").classList.toggle("is-primary", pending === null);
+  $("wake-now").classList.toggle("is-primary", pending !== null);
+  $("cancel-pending").hidden = pending === null;
+}
+function signedDifference(amount) {
+  if (Math.abs(amount) < 0.5) return "差なし";
+  return (amount > 0 ? "＋" : "−") + mins(Math.abs(amount));
+}
+function statCard(title, value, note, primary = false) {
+  return `<div class="metric${primary ? " primary" : ""}"><p class="metric-title">${title}</p><strong class="num">${value}</strong><small>${note}</small></div>`;
+}
+function score([hits, count]) { return count ? `${count}日中 ${hits}日達成` : "判定できる記録なし"; }
+function rowStatus(row) {
+  if (row.status === "none") return "徹夜";
+  if (row.status === "missing") return "未記録";
+  if (row.status === "incomplete") return "時刻不足";
+  return mins(row.total);
+}
+function timeline(stats) {
+  const offsets = stats.rows.flatMap(row => row.sessions.flatMap(session =>
+    [session.start, session.end].filter(stamp => stamp != null).map(stamp => model.offset(stamp, row.date))));
+  const lower = Math.floor(Math.min(-360, stats.target.bed, ...offsets) / 360) * 360;
+  const upper = Math.ceil(Math.max(720, stats.target.wake, ...offsets) / 360) * 360;
+  const percent = value => 100 * (value - lower) / (upper - lower);
+  const increment = Math.ceil((upper - lower) / 1800) * 360;
+  const ticks = [lower];
+  for (let tick = lower + increment; tick < upper; tick += increment) ticks.push(tick);
+  ticks.push(upper);
+  const tickLabels = ticks.map(tick => `<span style="left:${percent(tick)}%">${model.clock(tick)}</span>`).join("");
+  const marks = ticks.map(tick => `<i class="grid-mark" style="left:${percent(tick)}%"></i>`).join("");
+  const targets = [stats.target.bed, stats.target.wake].map(tick => `<i class="target-mark" style="left:${percent(tick)}%"></i>`).join("");
+  const rows = stats.rows.map(row => {
+    const bars = row.sessions.filter(model.bounded).map(session => {
+      const left = percent(model.offset(session.start, row.date));
+      const right = percent(model.offset(session.end, row.date));
+      return `<i class="interval" style="left:${left}%;width:${Math.max(0, right - left)}%"></i>`;
+    }).join("");
+    const timeLabels = row.sessions.filter(model.bounded).map(session =>
+      `${model.time(new Date(session.start))}〜${model.time(new Date(session.end))}`).join("、");
+    const label = [longDate(row.date), timeLabels, rowStatus(row)].filter(Boolean).join("、");
+    return `<div class="timeline-row row-${row.status === "none" ? "zero" : row.status}" role="listitem" aria-label="${escapeText(label)}">
+      <span aria-hidden="true">${shortDate(row.date)}</span><div class="track" aria-hidden="true">${marks}${bars}${targets}</div><span class="row-note" aria-hidden="true">${rowStatus(row)}</span>
+    </div>`;
+  }).join("");
+  return `<div class="chart-meta"><h3>日ごとの就寝と起床</h3><div class="legend"><span>就寝〜起床</span><span>徹夜</span><span>目標時刻</span></div></div>
+    <div class="timeline"><div class="axis" aria-hidden="true"><span></span><div class="axis-scale num">${tickLabels}</div><span></span></div><div role="list" aria-label="日ごとの就寝と起床">${rows}</div></div>`;
+}
+function durationChart(stats, expanded) {
+  const scale = Math.max(state.goals.duration, ...stats.rows.map(row => row.total ?? 0));
+  const rows = stats.rows.map(row => `<div class="duration-row" role="listitem">
+    <span>${shortDate(row.date)}</span><div class="duration-track" aria-hidden="true">${row.total > 0 ? `<div class="duration-fill" style="width:${100 * row.total / scale}%"></div>` : ""}</div><span class="row-note">${row.status === "none" ? "0時間" : rowStatus(row)}</span>
+  </div>`).join("");
+  return `<details class="duration-list" id="duration-chart"${expanded ? " open" : ""}><summary>日ごとの睡眠時間を表示</summary><div class="duration-rows" role="list">${rows}</div></details>`;
+}
+function renderStatistics() {
+  const stats = model.summarize(state, currentDay(), days);
+  const prior = model.summarize(state, model.shift(currentDay(), -days), days);
+  const trend = stats.average != null && prior.average != null
+    ? ` · 前の期間 ${signedDifference(stats.average - prior.average)}` : "";
+  const availability = [stats.missing && `未記録${stats.missing}日`, stats.incomplete && `時刻不足${stats.incomplete}日`].filter(Boolean).join("・");
+  const balance = stats.balance === null ? `—${availability ? "（" + availability + "）" : ""}`
+    : Math.abs(stats.balance) < 0.5 ? "目標どおり" : stats.balance < 0 ? `あと ${mins(-stats.balance)}` : `${mins(stats.balance)} 多い`;
+  const expanded = $("duration-chart")?.open ?? false;
+  $("statistics").innerHTML = `<div class="metrics">
+    ${statCard("平均睡眠時間（目安）", mins(stats.average), (stats.sleeps ? `睡眠あり ${stats.sleeps}日` : "睡眠の記録がまだありません") + trend, true)}
+    ${statCard("平均就寝", stats.averageBed === null ? "—" : model.clock(stats.averageBed), score(stats.bedTarget))}
+    ${statCard("平均起床", stats.averageWake === null ? "—" : model.clock(stats.averageWake), score(stats.wakeTarget))}
+    ${statCard("期間の睡眠合計", mins(stats.total), `${stats.tracked}/${days}日分 · 徹夜 ${stats.zeros}日`)}
+  </div>${timeline(stats)}${durationChart(stats, expanded)}
+  <div class="period-extra">
+    <div><p class="muted">期間の目標（1日 ${mins(state.goals.duration)}）</p><strong class="num">${mins(state.goals.duration * days)}</strong></div>
+    <div><p class="muted">期間の合計と目標との差</p><strong class="num">${balance}</strong></div>
+  </div>`;
+}
+function renderHistory() {
+  const entries = Object.entries(state.records).sort(([left], [right]) => right.localeCompare(left));
+  $("history-list").innerHTML = entries.length ? entries.map(([date, record]) => {
+    const row = model.summarizeDay(date, record);
+    const main = row.sessions.find(session => session.kind === "main") ?? row.sessions[0];
+    const from = main?.start == null ? "—" : model.time(new Date(main.start));
+    const to = main?.end == null ? "—" : model.time(new Date(main.end));
+    const status = row.status === "none" ? "寝なかった"
+      : `${from} 〜 ${to}${row.sessions.length > 1 ? ` · ${row.sessions.length}区間` : ""}`;
+    return `<button type="button" class="history-button" data-date="${escapeText(date)}" aria-label="${escapeText(longDate(date) + "の記録を編集")}">
+      <time datetime="${escapeText(date)}">${shortDate(date)} <span class="muted">${date.slice(0, 4)}</span></time>
+      <span class="history-state num">${status}</span><span class="num">${rowStatus(row)}</span><span class="chevron" aria-hidden="true">›</span>
+    </button>`;
+  }).join("") : '<p class="empty">まだ記録がありません。「記録を追加」から過去の日付にも入力できます。</p>';
+}
+function render() {
+  lastDay = currentDay();
+  if (view === "today") {
+    $("today-date").textContent = longDate(lastDay);
+    updateRecordHeader();
+  } else if (view === "stats") {
+    renderStatistics();
+  } else {
+    renderHistory();
+  }
+}
+function setView(next) {
+  view = next;
+  $("page-title").textContent = { today: "今日の記録", stats: "睡眠の統計", history: "睡眠の履歴" }[view];
+  $("today-date").hidden = view !== "today";
+  $("today-panel").hidden = view !== "today";
+  $("stats-panel").hidden = view !== "stats";
+  $("history-panel").hidden = view !== "history";
+  document.querySelectorAll("[data-view]").forEach(button => {
+    if (button.dataset.view === view) button.setAttribute("aria-current", "page");
+    else button.removeAttribute("aria-current");
+  });
+  announce("");
+  render();
+}
+
+function withLatest(action) {
+  const apply = () => { if (refreshState()) action(); };
+  if (navigator.locks?.request) {
+    navigator.locks.request(key, apply).catch(error => {
+      if (error.name === "SecurityError" || error.name === "NotSupportedError") apply();
+      else storageFailure();
+    });
+  } else apply();
+}
+function saveAndRender(next, text) {
+  if (!persist(next)) return false;
+  announce(text);
+  render();
+  return true;
+}
+function sessionEditor(session) {
+  const field = document.createElement("fieldset");
+  field.className = "interval-editor";
+  const originalStart = model.localValue(session.start);
+  const originalEnd = model.localValue(session.end);
+  field.originalSession = session;
+  field.innerHTML = `<legend>睡眠の区間</legend>
+    <label class="form-group">種類<select data-field="kind">
+      <option value="main"${session.kind === "main" ? " selected" : ""}>主な睡眠</option>
+      <option value="nap"${session.kind === "nap" ? " selected" : ""}>昼寝・分割睡眠</option>
+    </select></label>
+    <div class="form-grid times" style="margin-top:8px">
+      <label class="form-group">就寝<input type="datetime-local" data-field="start" value="${originalStart}"></label>
+      <label class="form-group">起床<input type="datetime-local" data-field="end" value="${originalEnd}"></label>
+    </div>
+    <details class="details"${session.awake ? " open" : ""}><summary>起きていた時間を引く</summary>
+      <div class="form-grid"><label class="form-group">差し引く時間（分）<input type="number" min="0" step="1" data-field="awake" value="${session.awake || ""}"></label></div>
+      <p class="help">寝つくまでや、途中で目が覚めていた時間の合計。</p>
+    </details>
+    <button class="remove-session" type="button">この区間を外す</button>`;
+  field.querySelector(".remove-session").addEventListener("click", () => {
+    field.remove();
+    if (!$("interval-editor").children.length) addSession();
+    $("add-session").focus();
+  });
+  return field;
+}
+function addSession(session = emptySession("main")) {
+  const field = sessionEditor(session);
+  $("interval-editor").append(field);
+  return field;
+}
+function selectKind() {
+  const sleeping = $("record-kind").value === "sleep";
+  $("sleep-fields").hidden = !sleeping;
+  $("none-hint").hidden = sleeping;
+  $("sleep-fields").querySelectorAll("input, select").forEach(element => { element.disabled = !sleeping; });
+  $("save-error").textContent = "";
+}
+function deleteMode(enabled = false) {
+  $("delete-confirm").hidden = !enabled;
+  $("editor-actions").hidden = enabled;
+}
+function loadEditor(date, options = {}) {
+  const existing = state.records[date];
+  editorContext = { date, original: JSON.stringify(existing ?? null), pending: options.pending ?? null };
+  $("record-date").value = date;
+  $("record-date").max = currentDay();
+  $("record-kind").value = options.markNone ? "none" : options.sessions?.length ? "sleep" : existing?.kind ?? "sleep";
+  $("editor-heading").textContent = existing ? "睡眠の記録を編集" : "睡眠を記録";
+  $("interval-editor").replaceChildren();
+  const sessions = options.sessions ?? existing?.sessions ?? [emptySession("main")];
+  sessions.forEach(session => addSession(session));
+  $("show-delete").hidden = !existing;
+  deleteMode();
+  selectKind();
+}
+function openEditor(date, options = {}) {
+  if ($("editor").open) return;
+  loadEditor(date, options);
+  $("editor").showModal();
+}
+function readEditor() {
+  if ($("record-kind").value === "none") return { kind: "none" };
+  const sessions = Array.from($("interval-editor").children).map(field => {
+    const value = name => field.querySelector(`[data-field="${name}"]`).value;
+    const stamp = name => {
+      const input = value(name);
+      if (!input) return null;
+      const original = field.originalSession[name];
+      if (original != null && model.localValue(original) === input) return original;
+      const converted = model.localStamp(input);
+      if (converted == null) throw new Error("入力した日付と時刻を確認してください。");
+      return converted;
+    };
+    return { kind: value("kind"), start: stamp("start"), end: stamp("end"), awake: Number(value("awake")) };
+  });
+  return { kind: "sleep", sessions };
+}
+function canSaveEditor(date) {
+  if (editorContext?.date !== date || JSON.stringify(state.records[date] ?? null) !== editorContext.original) {
+    $("save-error").textContent = "この日付の記録が変更されています。閉じてから、もう一度開いてください。";
+    return false;
+  }
+  return true;
+}
+function saveEditor() {
+  const date = $("record-date").value;
+  if (!date || date > currentDay() || !canSaveEditor(date)) return;
+  let record;
+  try { record = readEditor(); }
+  catch (error) { $("save-error").textContent = error.message; return; }
+  const error = model.validateRecord(date, record, state.records, Date.now());
+  if (error) { $("save-error").textContent = error; return; }
+  const fromPending = state.pending !== null && state.pending === editorContext.pending;
+  const fields = Array.from($("interval-editor").children);
+  const consumed = fromPending && (record.kind === "none" || record.sessions.some((session, index) =>
+    fields[index].originalSession.start === editorContext.pending && model.bounded(session)));
+  const next = { ...state, pending: consumed ? null : state.pending, records: { ...state.records, [date]: record } };
+  const message = record.kind === "none" ? "「寝なかった」と記録しました。" : `${shortDate(date)} の記録を保存しました。`;
+  if (saveAndRender(next, message)) $("editor").close();
+}
+function openTodayEditor() {
+  const date = currentDay();
+  if (state.pending === null) { openEditor(date); return; }
+  const session = { ...emptySession("main"), start: state.pending };
+  openEditor(date, { pending: state.pending, sessions: upsertPendingSession(state.records[date], session) });
+}
+function upsertPendingSession(existing, session) {
+  const sessions = [...(existing?.sessions ?? [])];
+  const matching = sessions.findIndex(item => item.start === session.start && item.end === null);
+  if (matching === -1) sessions.push(session);
+  else sessions[matching] = { ...sessions[matching], end: session.end };
+  return sessions;
+}
+function markBed(stamp) {
+  const previous = state.pending;
+  const display = model.time(new Date(stamp));
+  saveAndRender({ ...state, pending: stamp }, previous === null
+    ? `就寝開始を ${display} に記録しました。` : `就寝開始を ${display} に更新しました。`);
+}
+function markWake(stamp) {
+  const date = model.day(new Date(stamp));
+  const existing = state.records[date];
+  if (state.pending === null) {
+    if (!existing) {
+      openEditor(date, { sessions: [{ ...emptySession("main"), end: stamp }] });
+    } else {
+      const sessions = [...(existing.sessions ?? [])];
+      const unfinished = sessions.findIndex(session => session.start != null && session.end === null);
+      if (unfinished !== -1) sessions[unfinished] = { ...sessions[unfinished], end: stamp };
+      openEditor(date, { sessions });
+    }
+    return;
+  }
+  const session = { ...emptySession("main"), start: state.pending, end: stamp };
+  const sessions = upsertPendingSession(existing, session);
+  const record = { kind: "sleep", sessions };
+  const error = model.validateRecord(date, record, state.records, Date.now());
+  if (existing?.kind === "none" || error) {
+    openEditor(date, { pending: state.pending, sessions });
+    $("save-error").textContent = error || "この日は「寝なかった」と記録済みです。内容を確認して保存してください。";
+    return;
+  }
+  const next = { ...state, pending: null, records: { ...state.records, [date]: record } };
+  saveAndRender(next, `起床を ${model.time(new Date(stamp))} に記録しました。`);
+}
+function openSettings() {
+  $("settings-bed").value = state.goals.bed;
+  $("settings-wake").value = state.goals.wake;
+  $("settings-hours").value = Math.floor(state.goals.duration / 60);
+  $("settings-minutes").value = state.goals.duration % 60;
+  $("settings-error").textContent = "";
+  $("preferences").showModal();
+}
+function saveSettings() {
+  const duration = Number($("settings-hours").value) * 60 + Number($("settings-minutes").value);
+  if (duration < 1 || duration > 1440) {
+    $("settings-error").textContent = "睡眠時間の目標は1分〜24時間で入力してください。";
+    return;
+  }
+  const goals = { bed: $("settings-bed").value, wake: $("settings-wake").value, duration };
+  if (saveAndRender({ ...state, goals }, "睡眠の目標を保存しました。")) $("preferences").close();
+}
+document.querySelector(".nav").addEventListener("click", event => {
+  const button = event.target.closest("[data-view]");
+  if (button) setView(button.dataset.view);
+});
+document.querySelector(".segmented").addEventListener("click", event => {
+  const button = event.target.closest("[data-range]");
+  if (!button) return;
+  days = Number(button.dataset.range);
+  document.querySelectorAll("[data-range]").forEach(item => item.setAttribute("aria-pressed", String(item === button)));
+  renderStatistics();
+});
+$("sleep-now").addEventListener("click", () => {
+  const stamp = Date.now();
+  withLatest(() => markBed(stamp));
+});
+$("wake-now").addEventListener("click", () => {
+  const stamp = Date.now();
+  withLatest(() => markWake(stamp));
+});
+$("manual-today").addEventListener("click", () => withLatest(openTodayEditor));
+$("no-sleep").addEventListener("click", () => withLatest(() => openEditor(currentDay(), { markNone: true, pending: state.pending })));
+$("cancel-pending").addEventListener("click", () => withLatest(() => saveAndRender({ ...state, pending: null }, "就寝の入力を取り消しました。")));
+$("add-record").addEventListener("click", () => withLatest(() => openEditor(currentDay())));
+$("history-list").addEventListener("click", event => {
+  const button = event.target.closest("[data-date]");
+  if (button) withLatest(() => openEditor(button.dataset.date));
+});
+$("open-settings").addEventListener("click", () => withLatest(openSettings));
+document.querySelectorAll("[data-close]").forEach(button => button.addEventListener("click", () => $(button.dataset.close).close()));
+$("record-date").addEventListener("change", event => {
+  const date = event.target.value;
+  if (date && date <= currentDay() && date !== editorContext?.date) withLatest(() => {
+    if ($("editor").open && $("record-date").value === date) loadEditor(date);
+  });
+});
+$("record-kind").addEventListener("change", selectKind);
+$("add-session").addEventListener("click", () => addSession(emptySession("nap")).querySelector("select").focus());
+$("editor-form").addEventListener("submit", event => {
+  event.preventDefault();
+  withLatest(() => { if ($("editor").open) saveEditor(); });
+});
+$("show-delete").addEventListener("click", () => { deleteMode(true); $("delete-cancel").focus(); });
+$("delete-cancel").addEventListener("click", () => { deleteMode(); $("show-delete").focus(); });
+$("delete-record").addEventListener("click", () => withLatest(() => {
+  const date = $("record-date").value;
+  if (!$("editor").open || !canSaveEditor(date)) return;
+  const records = { ...state.records };
+  delete records[date];
+  if (saveAndRender({ ...state, records }, "記録を削除しました。")) $("editor").close();
+}));
+$("settings-form").addEventListener("submit", event => {
+  event.preventDefault();
+  withLatest(() => { if ($("preferences").open) saveSettings(); });
+});
+window.addEventListener("storage", event => { if (event.key === key && refreshState()) render(); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden && refreshState()) render(); });
+window.setInterval(() => { if (!document.hidden && lastDay !== currentDay()) render(); }, 15_000);
+render();
+</script>
+</body>
+</html>
