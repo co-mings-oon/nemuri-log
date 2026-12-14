@@ -204,7 +204,12 @@ dialog::backdrop { background: var(--backdrop); }
 #save-error:not(:empty), #settings-error:not(:empty) { margin-top: 9px; }
 @media (max-width: 650px) {
   .shell { padding-inline: 17px; }
-  .header { display: grid; grid-template-columns: 1fr auto; gap: 7px; padding-block: 8px; }
+  .header {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 7px;
+    padding-block: calc(16px + env(safe-area-inset-top, 0px)) 8px;
+  }
   .nav { grid-row: 2; grid-column: 1/-1; gap: 7px; margin-left: 0; }
   .nav button { flex: 1; }
   main { padding-top: 21px; }
