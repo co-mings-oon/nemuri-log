@@ -86,9 +86,33 @@ h2 { font-size: 18px; line-height: 1.35; }
 h3 { font-size: 14px; }
 .date { font-size: 13px; color: var(--muted); letter-spacing: .025em; margin-bottom: 6px; }
 .card { min-width: 0; }
-.hero { max-width: 550px; border-top: 1px solid var(--edge); padding-top: 17px; }
-.hero p { font-size: 14px; color: var(--muted); margin-bottom: 12px; }
-.hero p:empty { display: none; }
+.daily-summary { min-width: 0; }
+.daily-card {
+  padding: clamp(20px, 5vw, 42px);
+  border: 1px solid var(--edge);
+  border-top: 3px solid var(--accent-edge);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  text-align: center;
+}
+.daily-card-header { display: grid; gap: 5px; }
+.daily-brand { color: var(--accent-text); font-size: 14px; font-weight: 650; }
+.daily-date { color: var(--muted); font-size: 13px; }
+.daily-metrics { margin: 17px 0 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.daily-metrics dt { color: var(--muted); font-size: 14px; font-weight: 600; }
+.daily-metrics dd { margin: 4px 0 0; color: var(--accent-text); }
+.daily-duration { grid-column: 1 / -1; padding-bottom: 17px; }
+.daily-total { font-size: clamp(20px, 4vw, 30px); line-height: 1.15; font-weight: 650; }
+.daily-total span { font-size: clamp(37px, 10vw, 65px); letter-spacing: -.035em; }
+.daily-time { min-width: 0; border-top: 1px solid var(--edge); padding-top: 12px; }
+.daily-time + .daily-time { border-left: 1px solid var(--edge); }
+.daily-clock { display: block; font-size: clamp(30px, 8vw, 48px); font-weight: 650; line-height: 1.2; }
+.daily-time-date { display: block; padding-top: 3px; color: var(--muted); font-size: 13px; }
+.quick-record { max-width: 550px; border-top: 1px solid var(--edge); padding-top: 17px; }
+.daily-summary:not([hidden]) + .quick-record { margin-top: 19px; }
+.record-state { font-size: 14px; color: var(--muted); margin-bottom: 12px; }
+.record-state:empty { display: none; }
 .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .action { min-height: 53px; padding: 8px; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 6px; color: var(--accent-text); background: var(--surface); border: 1px solid var(--accent-edge); font-size: 16px; font-weight: 650; }
 .action:hover { background: var(--selected); }
@@ -185,7 +209,7 @@ dialog::backdrop { background: var(--backdrop); }
   .nav button { flex: 1; }
   main { padding-top: 21px; }
   .page-heading { margin-bottom: 14px; }
-  .hero { padding-top: 13px; }
+  .quick-record { padding-top: 13px; }
   .action { min-height: 48px; }
   .metrics { grid-template-columns: 1fr 1fr; }
   .metric { min-height: 74px; padding: 8px; }
@@ -221,16 +245,19 @@ dialog::backdrop { background: var(--backdrop); }
 </header>
 <main class="shell">
   <div class="page-heading"><p class="date" id="today-date"></p><h1 id="page-title">今日の記録</h1></div>
-  <section class="hero" id="today-panel" aria-labelledby="page-title">
-    <p id="record-state"></p>
-    <div class="actions">
-      <button class="action is-primary" type="button" id="sleep-now"><span id="sleep-label">就寝</span></button>
-      <button class="action" type="button" id="wake-now">起床</button>
-    </div>
-    <div class="hero-links">
-      <button class="secondary" type="button" id="manual-today">時刻を入力</button>
-      <button class="secondary" type="button" id="no-sleep">寝なかった</button>
-      <button class="secondary" type="button" id="cancel-pending" hidden>就寝入力を取り消す</button>
+  <section id="today-panel" aria-labelledby="page-title">
+    <div id="daily-summary" class="daily-summary" hidden></div>
+    <div class="quick-record">
+      <p class="record-state" id="record-state"></p>
+      <div class="actions">
+        <button class="action is-primary" type="button" id="sleep-now"><span id="sleep-label">就寝</span></button>
+        <button class="action" type="button" id="wake-now">起床</button>
+      </div>
+      <div class="hero-links">
+        <button class="secondary" type="button" id="manual-today">時刻を入力</button>
+        <button class="secondary" type="button" id="no-sleep">寝なかった</button>
+        <button class="secondary" type="button" id="cancel-pending" hidden>就寝入力を取り消す</button>
+      </div>
     </div>
   </section>
   <p class="notice" id="notice" role="status" aria-live="polite"></p>
@@ -445,15 +472,55 @@ function persist(next) {
   }
 }
 function announce(message) { $("notice").textContent = message; }
+function dailyTime(label, stamp, date) {
+  if (stamp == null) {
+    return `<div class="daily-time"><dt>${label}</dt><dd class="daily-clock">—</dd></div>`;
+  }
+  const instant = new Date(stamp);
+  const recordedDate = model.day(instant);
+  const dateLabel = recordedDate === date ? "今日"
+    : recordedDate === model.shift(date, -1) ? "昨日" : shortDate(recordedDate);
+  return `<div class="daily-time"><dt>${label}</dt><dd>
+    <time class="daily-clock num" datetime="${model.localValue(stamp)}">${model.time(instant)}</time>
+    <span class="daily-time-date">${dateLabel}</span>
+  </dd></div>`;
+}
+function renderDailySummary(row) {
+  const summary = $("daily-summary");
+  const main = row.sessions.filter(session => session.kind === "main");
+  const sessions = main.length ? main : row.sessions;
+  const starts = sessions.map(session => session.start).filter(stamp => stamp != null);
+  const ends = sessions.map(session => session.end).filter(stamp => stamp != null);
+  const start = starts.length ? Math.min(...starts) : null;
+  const end = ends.length ? Math.max(...ends) : null;
+  summary.hidden = end === null;
+  if (summary.hidden) {
+    summary.replaceChildren();
+    return;
+  }
+  const duration = mins(row.total).replace(/(\d+)(時間|分)/g, "<span>$1</span>$2");
+  summary.innerHTML = `<article class="daily-card" aria-label="今日の睡眠記録">
+    <header class="daily-card-header">
+      <p class="daily-brand">ねむりログ</p>
+      <p class="daily-date"><time datetime="${row.date}">${longDate(row.date)}</time></p>
+    </header>
+    <dl class="daily-metrics">
+      <div class="daily-duration"><dt>睡眠時間（目安）</dt><dd class="daily-total num">${duration}</dd></div>
+      ${dailyTime("就寝", start, row.date)}
+      ${dailyTime("起床", end, row.date)}
+    </dl>
+  </article>`;
+}
 function updateRecordHeader() {
   const pending = state.pending;
-  const today = model.summarizeDay(currentDay(), state.records[currentDay()]);
+  const date = currentDay();
+  const today = model.summarizeDay(date, state.records[date]);
+  renderDailySummary(today);
+  $("today-date").hidden = !$("daily-summary").hidden;
   let description = "";
   if (pending !== null) {
     const start = new Date(pending);
-    description = `${model.day(start) === currentDay() ? "" : shortDate(model.day(start)) + " "}${model.time(start)} に就寝を記録しました。`;
-  } else if (today.status === "sleep") {
-    description = `今日の睡眠を ${mins(today.total)} 記録しました。`;
+    description = `${model.day(start) === date ? "" : shortDate(model.day(start)) + " "}${model.time(start)} に就寝を記録しました。`;
   } else if (today.status === "none") {
     description = "今日は「寝なかった」と記録しています。";
   } else if (today.status === "incomplete") {
