@@ -510,7 +510,7 @@ function renderDailySummary(row) {
       <p class="daily-date"><time datetime="${row.date}">${longDate(row.date)}</time></p>
     </header>
     <dl class="daily-metrics">
-      <div class="daily-duration"><dt>睡眠時間（目安）</dt><dd class="daily-total num">${duration}</dd></div>
+      <div class="daily-duration"><dt>睡眠時間</dt><dd class="daily-total num">${duration}</dd></div>
       ${dailyTime("就寝", start, row.date)}
       ${dailyTime("起床", end, row.date)}
     </dl>
@@ -597,7 +597,7 @@ function renderStatistics() {
     : Math.abs(stats.balance) < 0.5 ? "目標どおり" : stats.balance < 0 ? `あと ${mins(-stats.balance)}` : `${mins(stats.balance)} 多い`;
   const expanded = $("duration-chart")?.open ?? false;
   $("statistics").innerHTML = `<div class="metrics">
-    ${statCard("平均睡眠時間（目安）", mins(stats.average), (stats.sleeps ? `睡眠あり ${stats.sleeps}日` : "睡眠の記録がまだありません") + trend, true)}
+    ${statCard("平均睡眠時間", mins(stats.average), (stats.sleeps ? `睡眠あり ${stats.sleeps}日` : "睡眠の記録がまだありません") + trend, true)}
     ${statCard("平均就寝", stats.averageBed === null ? "—" : model.clock(stats.averageBed), score(stats.bedTarget))}
     ${statCard("平均起床", stats.averageWake === null ? "—" : model.clock(stats.averageWake), score(stats.wakeTarget))}
     ${statCard("期間の睡眠合計", mins(stats.total), `${stats.tracked}/${days}日分 · 徹夜 ${stats.zeros}日`)}
