@@ -87,7 +87,20 @@ h3 { font-size: 14px; }
 .date { font-size: 13px; color: var(--muted); letter-spacing: .025em; margin-bottom: 6px; }
 .card { min-width: 0; }
 .daily-summary { min-width: 0; }
+.daily-track {
+  position: relative;
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.daily-track::-webkit-scrollbar { display: none; }
+.daily-track:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+.daily-slide { display: flex; flex: 0 0 100%; min-width: 0; scroll-snap-align: start; scroll-snap-stop: always; }
 .daily-card {
+  width: 100%;
   padding: clamp(20px, 5vw, 42px);
   border: 1px solid var(--edge);
   border-top: 3px solid var(--accent-edge);
@@ -109,27 +122,27 @@ h3 { font-size: 14px; }
 .daily-time + .daily-time { border-left: 1px solid var(--edge); }
 .daily-clock { display: block; font-size: clamp(30px, 8vw, 48px); font-weight: 650; line-height: 1.2; }
 .daily-time-date { display: block; padding-top: 3px; color: var(--muted); font-size: 13px; }
+.daily-message { margin: 24px 0 9px; color: var(--accent-text); font-size: 21px; font-weight: 650; }
 .quick-record { max-width: 550px; border-top: 1px solid var(--edge); padding-top: 17px; }
 .daily-summary:not([hidden]) + .quick-record { margin-top: 19px; }
-.record-state { font-size: 14px; color: var(--muted); margin-bottom: 12px; }
-.record-state:empty { display: none; }
 .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .action { min-height: 53px; padding: 8px; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 6px; color: var(--accent-text); background: var(--surface); border: 1px solid var(--accent-edge); font-size: 16px; font-weight: 650; }
 .action:hover { background: var(--selected); }
 .action.is-primary { background: var(--accent); color: var(--on-accent); }
 .action.is-primary:hover { background: var(--accent-hover); }
-.hero-links { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
-#cancel-pending { grid-column: 1 / -1; justify-self: start; }
+.hero-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .card-head { margin-bottom: 9px; }
+.history-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.backup-section + .backup-section { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--faint); }
+.backup-section .help, .backup-section .form-group { margin-top: 8px; }
+.backup-section input[type="file"] { height: auto; white-space: normal; }
+#backup-feedback { margin-top: 8px; }
+#import-backup:disabled { opacity: .5; cursor: default; }
 .num { font-variant-numeric: tabular-nums; }
 .stats-section, .history-section { margin-top: 9px; }
-.segmented { display: inline-flex; align-items: center; border: 1px solid var(--control-edge); border-radius: 6px; overflow: hidden; background: var(--surface); }
-.segmented button { min-height: 42px; padding: 0 12px; white-space: nowrap; color: var(--muted); font-size: 13px; }
-.segmented button + button { border-left: 1px solid var(--control-edge); }
-.segmented button:focus-visible { outline-offset: -3px; }
-.segmented button[aria-pressed="true"] { background: var(--selected); color: var(--accent-text); font-weight: 650; }
-.segmented button:hover { color: var(--accent-text); }
-.metrics { display: grid; grid-template-columns: 1.24fr 1fr 1fr 1.18fr; border-block: 1px solid var(--faint); margin-bottom: 18px; }
+.stats-month-picker { display: flex; flex-wrap: wrap; gap: 8px; }
+.stats-month-picker .form-group { min-width: 104px; }
+.metrics { display: grid; grid-template-columns: 1.24fr 1fr 1fr; border-block: 1px solid var(--faint); margin-bottom: 18px; }
 .metric { min-width: 0; border-left: 1px solid var(--faint); padding: 12px 13px; min-height: 91px; }
 .metric:first-child { border-left: 0; padding-left: 0; }
 .metric.primary strong { color: var(--accent-text); }
@@ -140,8 +153,7 @@ h3 { font-size: 14px; }
 .chart-meta { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 7px; margin-bottom: 6px; }
 .legend { display: flex; flex-wrap: wrap; gap: 12px; color: var(--muted); font-size: 12px; }
 .legend span:before { content: ""; display: inline-block; width: 9px; height: 6px; background: var(--data); border-radius: 2px; margin-right: 5px; }
-.legend span:nth-child(2):before { background: var(--warning); }
-.legend span:nth-child(3):before { height: 0; border-top: 1px dashed var(--muted); background: none; border-radius: 0; vertical-align: middle; }
+.legend span:nth-child(2):before { height: 0; border-top: 1px dashed var(--muted); background: none; border-radius: 0; vertical-align: middle; }
 .timeline { position: relative; padding: 2px 0 0; }
 .axis, .timeline-row { display: grid; grid-template-columns: 54px minmax(0, 1fr) 68px; gap: 7px; align-items: center; }
 .axis { height: 23px; font-size: 11px; color: var(--muted); }
@@ -156,7 +168,7 @@ h3 { font-size: 14px; }
 .target-mark { z-index: 2; background: none; border-left: 1px dashed var(--muted); }
 .interval { position: absolute; top: 8px; height: 8px; border-radius: 2px; background: var(--data); min-width: 2px; }
 .row-note { white-space: nowrap; color: var(--muted); text-align: right; }
-.row-zero .row-note, .row-incomplete .row-note { color: var(--warning); }
+.row-incomplete .row-note { color: var(--warning); }
 .period-extra { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 15px; }
 .period-extra > div { border-top: 1px solid var(--faint); padding-top: 9px; font-size: 13px; }
 .period-extra strong { display: block; color: var(--accent-text); font-size: 14px; margin-top: 2px; }
@@ -198,8 +210,6 @@ dialog::backdrop { background: var(--backdrop); }
 .interval-editor .details { margin-top: 7px; }
 .interval-editor .details summary { cursor: pointer; font-size: 13px; color: var(--accent-text); }
 .interval-editor .details .form-grid { margin-top: 6px; }
-.interval-editor .remove-session { min-height: 32px; padding: 4px 0; color: var(--danger); font-size: 13px; }
-#add-session { margin-top: 9px; }
 #delete-confirm { border: 1px solid var(--danger-edge); border-radius: 5px; padding: 9px; margin-top: 9px; }
 #save-error:not(:empty), #settings-error:not(:empty) { margin-top: 9px; }
 @media (max-width: 650px) {
@@ -218,8 +228,9 @@ dialog::backdrop { background: var(--backdrop); }
   .action { min-height: 48px; }
   .metrics { grid-template-columns: 1fr 1fr; }
   .metric { min-height: 74px; padding: 8px; }
-  .metric:nth-child(3) { border-left: 0; padding-left: 0; }
-  .metric:nth-child(n+3) { border-top: 1px solid var(--faint); }
+  .metric:first-child { grid-column: 1 / -1; }
+  .metric:nth-child(2) { border-left: 0; padding-left: 0; }
+  .metric:nth-child(n+2) { border-top: 1px solid var(--faint); }
   .axis, .timeline-row, .duration-row { grid-template-columns: 38px minmax(0, 1fr) 53px; gap: 4px; }
   .timeline-row { font-size: 11px; }
   .history-button { grid-template-columns: minmax(60px, .6fr) minmax(0, 1fr) auto auto; gap: 5px; padding: 8px 4px; font-size: 12px; }
@@ -227,7 +238,6 @@ dialog::backdrop { background: var(--backdrop); }
   .dialog-content { padding: 13px; }
 }
 @media (max-width: 350px) {
-  .segmented button { padding-inline: 8px; }
   .history-button { grid-template-columns: 60px minmax(0, 1fr) auto; }
   .history-button .chevron { display: none; }
 }
@@ -249,18 +259,18 @@ dialog::backdrop { background: var(--backdrop); }
   </div>
 </header>
 <main class="shell">
-  <div class="page-heading"><p class="date" id="today-date"></p><h1 id="page-title">今日の記録</h1></div>
+  <div class="page-heading"><p class="date" id="today-date"></p><h1 id="page-title">睡眠の記録</h1></div>
   <section id="today-panel" aria-labelledby="page-title">
-    <div id="daily-summary" class="daily-summary" hidden></div>
+    <div id="daily-summary" class="daily-summary" hidden>
+      <div id="daily-track" class="daily-track" tabindex="0" role="region" aria-label="日ごとの睡眠記録"></div>
+    </div>
     <div class="quick-record">
-      <p class="record-state" id="record-state"></p>
       <div class="actions">
         <button class="action is-primary" type="button" id="sleep-now"><span id="sleep-label">就寝</span></button>
         <button class="action" type="button" id="wake-now">起床</button>
       </div>
       <div class="hero-links">
         <button class="secondary" type="button" id="manual-today">時刻を入力</button>
-        <button class="secondary" type="button" id="no-sleep">寝なかった</button>
         <button class="secondary" type="button" id="cancel-pending" hidden>就寝入力を取り消す</button>
       </div>
     </div>
@@ -269,15 +279,18 @@ dialog::backdrop { background: var(--backdrop); }
   <p class="error" role="alert" id="storage-error" hidden></p>
   <section class="card stats-section" id="stats-panel" aria-labelledby="page-title" hidden>
     <div class="card-head">
-      <div class="segmented" role="group" aria-label="集計期間">
-        <button type="button" data-range="7" aria-pressed="true">7日間</button>
-        <button type="button" data-range="30" aria-pressed="false">30日間</button>
+      <div class="stats-month-picker" id="stats-month-picker" role="group" aria-label="集計する年月">
+        <label class="form-group">年<select id="stats-year"></select></label>
+        <label class="form-group">月<select id="stats-month"></select></label>
       </div>
     </div>
     <div id="statistics"></div>
   </section>
   <section class="card history-section" id="history-panel" aria-labelledby="page-title" hidden>
-    <div class="card-head"><button class="secondary" type="button" id="add-record">＋ 記録を追加</button></div>
+    <div class="card-head history-actions">
+      <button class="secondary" type="button" id="add-record">＋ 記録を追加</button>
+      <button class="secondary" type="button" id="open-backup">バックアップ</button>
+    </div>
     <div id="history-list" class="history-list"></div>
     <p class="storage-note">記録と目標は、この端末のブラウザに保存されます。別の端末やブラウザへの同期はありません。</p>
   </section>
@@ -288,14 +301,9 @@ dialog::backdrop { background: var(--backdrop); }
     <div class="dialog-head"><h2 id="editor-heading">睡眠を記録</h2><button class="close" type="button" data-close="editor" aria-label="閉じる">×</button></div>
     <div class="form-grid">
       <label class="form-group">起床日<input id="record-date" type="date" required></label>
-      <label class="form-group">その日の状態<select id="record-kind"><option value="sleep">睡眠を記録</option><option value="none">寝なかった</option></select></label>
     </div>
-    <div id="sleep-fields">
-      <p class="help" style="margin-top:9px">時刻が片方だけでも保存できます。夜中に起きていた時間などは必要に応じて追加できます。</p>
-      <div id="interval-editor"></div>
-      <button class="secondary" type="button" id="add-session">＋ 昼寝・分割睡眠を追加</button>
-    </div>
-    <p id="none-hint" class="help" style="margin-top:10px" hidden>その日の睡眠合計を0時間と記録します。</p>
+    <p class="help" style="margin-top:9px">時刻が片方だけでも保存できます。夜中に起きていた時間などは必要に応じて追加できます。</p>
+    <div id="interval-editor"></div>
     <p id="save-error" class="error" role="alert"></p>
     <div id="delete-confirm" hidden><p class="help">この日の睡眠記録を削除しますか？</p><div class="form-actions"><button class="secondary" type="button" id="delete-cancel">戻る</button><button class="secondary remove-record" type="button" id="delete-record">削除する</button></div></div>
     <div class="form-actions" id="editor-actions">
@@ -316,6 +324,23 @@ dialog::backdrop { background: var(--backdrop); }
     <p id="settings-error" class="error" role="alert"></p>
     <div class="form-actions"><button class="primary-button" type="submit">目標を保存</button></div>
   </form>
+</dialog>
+<dialog id="backup-dialog" aria-labelledby="backup-heading">
+  <div class="dialog-content">
+    <div class="dialog-head"><h2 id="backup-heading">バックアップ</h2><button class="close" type="button" data-close="backup-dialog" aria-label="閉じる">×</button></div>
+    <section class="backup-section">
+      <button class="secondary" type="button" id="export-backup">ファイルを書き出す</button>
+      <p class="help">保存済みの記録と目標を書き出します。</p>
+    </section>
+    <section class="backup-section">
+      <h3>ファイルから復元</h3>
+      <p class="help">同じ日付があるときは、この端末の記録を使います。この端末に記録がない場合は、目標も復元します。</p>
+      <label class="form-group">バックアップファイル<input type="file" id="backup-file" accept=".json,application/json"></label>
+      <p id="backup-feedback" class="help" role="status"></p>
+      <p id="backup-error" class="error" role="alert"></p>
+      <div class="form-actions"><button class="primary-button" type="button" id="import-backup" disabled>復元する</button></div>
+    </section>
+  </div>
 </dialog>
 <script id="sleep-logic">
 const SleepLog = (() => {
@@ -356,19 +381,25 @@ const SleepLog = (() => {
     const rest = whole % 60;
     return hours ? `${hours}時間${rest ? rest + "分" : ""}` : rest ? `${rest}分` : "0時間";
   };
-  const startState = () => ({ goals: { ...defaultGoals }, pending: null, records: {} });
+  const startState = () => ({ goals: { ...defaultGoals }, pending: null, previousPending: null, records: {} });
   const bounded = session => session.start != null && session.end != null;
   const sessionMinutes = session => (session.end - session.start) / minute - session.awake;
   const mean = values => values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null;
   const period = (end, count) => Array.from({ length: count }, (_, index) => shift(end, index - count + 1));
+  function monthWindow(month, today) {
+    const calendar = new Date(month + "-01T12:00");
+    calendar.setMonth(calendar.getMonth() + 1, 0);
+    const last = day(calendar);
+    const end = last > today ? today : last;
+    return { end, count: Number(end.slice(-2)) };
+  }
   const goalsOnTimeline = goals => {
     const wake = clockMinutes(goals.wake);
     const bed = clockMinutes(goals.bed);
     return { bed: bed >= wake ? bed - 1440 : bed, wake };
   };
   function summarizeDay(date, record) {
-    if (!record) return { date, status: "missing", sessions: [], total: null, bed: null, wake: null };
-    if (record.kind === "none") return { date, status: "none", sessions: [], total: 0, bed: null, wake: null };
+    if (!record || record.kind === "none") return { date, status: "missing", sessions: [], total: null, bed: null, wake: null };
     const sessions = record.sessions;
     const main = sessions.filter(session => session.kind === "main");
     const complete = sessions.every(bounded);
@@ -385,19 +416,17 @@ const SleepLog = (() => {
     const rows = period(end, count).map(date => summarizeDay(date, state.records[date]));
     const target = goalsOnTimeline(state.goals);
     const sleeps = rows.filter(row => row.status === "sleep");
-    const zeros = rows.filter(row => row.status === "none").length;
     const beds = rows.filter(row => row.bed != null).map(row => row.bed);
     const wakes = rows.filter(row => row.wake != null).map(row => row.wake);
-    const tracked = sleeps.length + zeros;
-    const total = tracked ? sleeps.reduce((sum, row) => sum + row.total, 0) : null;
+    const total = sleeps.length ? sleeps.reduce((sum, row) => sum + row.total, 0) : null;
     return {
-      rows, target, sleeps: sleeps.length, zeros, tracked, total,
+      rows, target, sleeps: sleeps.length, total,
       missing: rows.filter(row => row.status === "missing").length,
       incomplete: rows.filter(row => row.status === "incomplete").length,
       average: mean(sleeps.map(row => row.total)), averageBed: mean(beds), averageWake: mean(wakes),
       bedTarget: [beds.filter(value => value <= target.bed).length, beds.length],
       wakeTarget: [wakes.filter(value => value <= target.wake).length, wakes.length],
-      balance: tracked === count ? total - state.goals.duration * count : null
+      balance: sleeps.length === count ? total - state.goals.duration * count : null
     };
   }
   function validateRecord(date, record, records, now) {
@@ -421,7 +450,57 @@ const SleepLog = (() => {
     }
     return "";
   }
-  return { startState, day, time, shift, clock, clockMinutes, localValue, localStamp, offset, durationLabel, bounded, summarizeDay, summarize, validateRecord };
+  function createBackup(state, stamp) {
+    return { format: "nemuri-log", version: 1, exportedAt: new Date(stamp).toISOString(), goals: state.goals, records: state.records };
+  }
+  function parseBackup(fileText) {
+    const invalid = () => new Error("ねむりログから書き出した有効なバックアップファイルを選んでください。");
+    let backup;
+    try { backup = JSON.parse(fileText); } catch { throw invalid(); }
+    const isObject = value => value !== null && typeof value === "object" && !Array.isArray(value);
+    const isClock = value => typeof value === "string" && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value);
+    if (!isObject(backup) || backup.format !== "nemuri-log") throw invalid();
+    if (backup.version !== 1) throw new Error("このアプリでは、そのバックアップの形式に対応していません。");
+    if (!isObject(backup.records) || !isObject(backup.goals)) throw invalid();
+    const { bed, wake, duration } = backup.goals;
+    if (!isClock(bed) || !isClock(wake) || !Number.isInteger(duration) || duration < 1 || duration > 1440) throw invalid();
+    const validStamp = stamp => stamp === null || (Number.isSafeInteger(stamp) && Number.isFinite(new Date(stamp).getTime()));
+    const records = {};
+    for (const [date, record] of Object.entries(backup.records)) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || shift(date, 0) !== date || !isObject(record)) throw invalid();
+      if (record.kind === "none") {
+        records[date] = { kind: "none" };
+        continue;
+      }
+      if (record.kind !== "sleep" || !Array.isArray(record.sessions) || !record.sessions.length) throw invalid();
+      const sessions = record.sessions.map(session => {
+        if (!isObject(session)) throw invalid();
+        const { kind, start, end, awake } = session;
+        if (!["main", "nap"].includes(kind) || !validStamp(start) || !validStamp(end) ||
+          (start === null && end === null) || !Number.isInteger(awake) || awake < 0) throw invalid();
+        const normalized = { kind, start, end, awake };
+        if (bounded(normalized) ? sessionMinutes(normalized) <= 0 : awake !== 0) throw invalid();
+        return normalized;
+      });
+      records[date] = { kind: "sleep", sessions };
+    }
+    return { goals: { bed, wake, duration }, records };
+  }
+  function mergeBackup(state, backup) {
+    const records = { ...state.records };
+    let added = 0;
+    let duplicates = 0;
+    for (const [date, record] of Object.entries(backup.records)) {
+      if (Object.hasOwn(records, date)) duplicates += 1;
+      else {
+        records[date] = record;
+        added += 1;
+      }
+    }
+    const restoreGoals = Object.keys(state.records).length === 0;
+    return { next: { ...state, records, goals: restoreGoals ? backup.goals : state.goals }, added, duplicates, restoreGoals };
+  }
+  return { startState, day, time, shift, clock, clockMinutes, localValue, localStamp, offset, durationLabel, bounded, monthWindow, summarizeDay, summarize, validateRecord, createBackup, parseBackup, mergeBackup };
 })();
 </script>
 <script id="sleep-interface">
@@ -435,7 +514,7 @@ const longDate = date => formatter.format(new Date(date + "T12:00"));
 const timeNow = () => new Date();
 const currentDay = () => model.day(timeNow());
 const mins = model.durationLabel;
-const emptySession = kind => ({ kind, start: null, end: null, awake: 0 });
+const emptySession = () => ({ kind: "main", start: null, end: null, awake: 0 });
 const escapeText = value => String(value).replace(/[&<>"']/g, letter => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[letter]);
 const storedState = () => {
   const raw = localStorage.getItem(key);
@@ -444,9 +523,13 @@ const storedState = () => {
 let state = model.startState();
 let storageAvailable = true;
 let view = "today";
-let days = 7;
+let selectedStatsMonth;
 let editorContext = null;
 let lastDay;
+let dailySignature;
+let dailyNewestKey;
+let selectedDailyKey;
+let pendingBackup;
 function storageFailure() {
   storageAvailable = false;
   $("storage-error").textContent = "このブラウザでは記録を読み書きできません。通常のブラウザタブで開き、保存が許可されているか確認してください。";
@@ -477,65 +560,99 @@ function persist(next) {
   }
 }
 function announce(message) { $("notice").textContent = message; }
-function dailyTime(label, stamp, date) {
+function dailyTime(label, stamp, today) {
   if (stamp == null) {
     return `<div class="daily-time"><dt>${label}</dt><dd class="daily-clock">—</dd></div>`;
   }
   const instant = new Date(stamp);
   const recordedDate = model.day(instant);
-  const dateLabel = recordedDate === date ? "今日"
-    : recordedDate === model.shift(date, -1) ? "昨日" : shortDate(recordedDate);
+  const dateLabel = recordedDate === today ? "今日"
+    : recordedDate === model.shift(today, -1) ? "昨日" : shortDate(recordedDate);
   return `<div class="daily-time"><dt>${label}</dt><dd>
     <time class="daily-clock num" datetime="${model.localValue(stamp)}">${model.time(instant)}</time>
     <span class="daily-time-date">${dateLabel}</span>
   </dd></div>`;
 }
-function renderDailySummary(row) {
-  const summary = $("daily-summary");
+function dailyCard(date, content) {
+  return `<article class="daily-card" aria-label="${longDate(date)}の睡眠記録">
+    <header class="daily-card-header">
+      <p class="daily-brand">ねむりログ</p>
+      <p class="daily-date"><time datetime="${date}">${longDate(date)}</time></p>
+    </header>
+    ${content}
+  </article>`;
+}
+function recordedCard(row, today) {
+  const duration = mins(row.total).replace(/(\d+)(時間|分)/g, "<span>$1</span>$2");
   const main = row.sessions.filter(session => session.kind === "main");
   const sessions = main.length ? main : row.sessions;
   const starts = sessions.map(session => session.start).filter(stamp => stamp != null);
   const ends = sessions.map(session => session.end).filter(stamp => stamp != null);
   const start = starts.length ? Math.min(...starts) : null;
   const end = ends.length ? Math.max(...ends) : null;
-  summary.hidden = end === null;
-  if (summary.hidden) {
-    summary.replaceChildren();
-    return;
+  return dailyCard(row.date, `<dl class="daily-metrics">
+    <div class="daily-duration"><dt>睡眠時間</dt><dd class="daily-total num">${duration}</dd></div>
+    ${dailyTime("就寝", start, today)}
+    ${dailyTime("起床", end, today)}
+  </dl>`);
+}
+function pendingCard(stamp) {
+  const date = new Date(stamp);
+  return dailyCard(model.day(date), `<p class="daily-message">就寝を記録中</p>
+    <p class="daily-clock num"><time datetime="${model.localValue(stamp)}">${model.time(date)}</time></p>`);
+}
+function updateDailyPosition(index) {
+  const slides = $("daily-track").children;
+  if (!slides[index]) return;
+  selectedDailyKey = slides[index].dataset.key;
+  for (const slide of slides) {
+    if (slide === slides[index]) slide.removeAttribute("aria-hidden");
+    else slide.setAttribute("aria-hidden", "true");
   }
-  const duration = mins(row.total).replace(/(\d+)(時間|分)/g, "<span>$1</span>$2");
-  summary.innerHTML = `<article class="daily-card" aria-label="今日の睡眠記録">
-    <header class="daily-card-header">
-      <p class="daily-brand">ねむりログ</p>
-      <p class="daily-date"><time datetime="${row.date}">${longDate(row.date)}</time></p>
-    </header>
-    <dl class="daily-metrics">
-      <div class="daily-duration"><dt>睡眠時間</dt><dd class="daily-total num">${duration}</dd></div>
-      ${dailyTime("就寝", start, row.date)}
-      ${dailyTime("起床", end, row.date)}
-    </dl>
-  </article>`;
+}
+function scrollDailyTo(index, smooth = false) {
+  const track = $("daily-track");
+  const slide = track.children[index];
+  if (!slide) return;
+  const left = slide.offsetLeft - track.children[0].offsetLeft;
+  const animate = smooth && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  track.scrollTo({ left, behavior: animate ? "smooth" : "instant" });
+  if (!animate) updateDailyPosition(index);
+}
+function renderDailySummary(today) {
+  const signature = JSON.stringify([today, state.pending, state.records]);
+  if (signature === dailySignature) return;
+  dailySignature = signature;
+  const dates = Object.keys(state.records).filter(date => state.records[date].kind === "sleep").sort();
+  const cards = dates.map(date => [date, recordedCard(model.summarizeDay(date, state.records[date]), today)]);
+  if (state.pending !== null) cards.push(["pending", pendingCard(state.pending)]);
+  const newestKey = cards.at(-1)?.[0];
+  if (newestKey !== dailyNewestKey) selectedDailyKey = null;
+  dailyNewestKey = newestKey;
+  $("daily-summary").hidden = !cards.length;
+  const track = $("daily-track");
+  track.tabIndex = cards.length > 1 ? 0 : -1;
+  track.innerHTML = cards.map(([key, card]) => `<div class="daily-slide" data-key="${key}">${card}</div>`).join("");
+  const selected = cards.findIndex(([key]) => key === selectedDailyKey);
+  scrollDailyTo(selected >= 0 ? selected : cards.length - 1);
+}
+function moveDaily(step) {
+  const slides = [...$("daily-track").children];
+  const index = slides.findIndex(slide => slide.dataset.key === selectedDailyKey);
+  scrollDailyTo(index + step, true);
 }
 function updateRecordHeader() {
   const pending = state.pending;
-  const date = currentDay();
-  const today = model.summarizeDay(date, state.records[date]);
-  renderDailySummary(today);
+  renderDailySummary(currentDay());
   $("today-date").hidden = !$("daily-summary").hidden;
-  let description = "";
-  if (pending !== null) {
-    const start = new Date(pending);
-    description = `${model.day(start) === date ? "" : shortDate(model.day(start)) + " "}${model.time(start)} に就寝を記録しました。`;
-  } else if (today.status === "none") {
-    description = "今日は「寝なかった」と記録しています。";
-  } else if (today.status === "incomplete") {
-    description = "今日の記録には未入力の時刻があります。";
-  }
-  $("record-state").textContent = description;
   $("sleep-label").textContent = pending === null ? "就寝" : "就寝を押し直す";
   $("sleep-now").classList.toggle("is-primary", pending === null);
   $("wake-now").classList.toggle("is-primary", pending !== null);
-  $("cancel-pending").hidden = pending === null;
+  const cancel = $("cancel-pending");
+  const previous = state.previousPending;
+  cancel.hidden = pending === null;
+  cancel.textContent = previous == null ? "就寝入力を取り消す"
+    : `就寝を ${model.time(new Date(previous))} に戻す`;
 }
 function signedDifference(amount) {
   if (Math.abs(amount) < 0.5) return "差なし";
@@ -544,10 +661,9 @@ function signedDifference(amount) {
 function statCard(title, value, note, primary = false) {
   return `<div class="metric${primary ? " primary" : ""}"><p class="metric-title">${title}</p><strong class="num">${value}</strong><small>${note}</small></div>`;
 }
-function score([hits, count]) { return count ? `${count}日中 ${hits}日達成` : "判定できる記録なし"; }
+function score([hits, count]) { return count ? `${count}日中 ${hits}日達成` : "未計測"; }
 function rowStatus(row) {
-  if (row.status === "none") return "徹夜";
-  if (row.status === "missing") return "未記録";
+  if (row.status === "missing") return "未計測";
   if (row.status === "incomplete") return "時刻不足";
   return mins(row.total);
 }
@@ -573,38 +689,65 @@ function timeline(stats) {
     const timeLabels = row.sessions.filter(model.bounded).map(session =>
       `${model.time(new Date(session.start))}〜${model.time(new Date(session.end))}`).join("、");
     const label = [longDate(row.date), timeLabels, rowStatus(row)].filter(Boolean).join("、");
-    return `<div class="timeline-row row-${row.status === "none" ? "zero" : row.status}" role="listitem" aria-label="${escapeText(label)}">
+    return `<div class="timeline-row row-${row.status}" role="listitem" aria-label="${escapeText(label)}">
       <span aria-hidden="true">${shortDate(row.date)}</span><div class="track" aria-hidden="true">${marks}${bars}${targets}</div><span class="row-note" aria-hidden="true">${rowStatus(row)}</span>
     </div>`;
   }).join("");
-  return `<div class="chart-meta"><h3>日ごとの就寝と起床</h3><div class="legend"><span>就寝〜起床</span><span>徹夜</span><span>目標時刻</span></div></div>
+  return `<div class="chart-meta"><h3>日ごとの就寝と起床</h3><div class="legend"><span>就寝〜起床</span><span>目標時刻</span></div></div>
     <div class="timeline"><div class="axis" aria-hidden="true"><span></span><div class="axis-scale num">${tickLabels}</div><span></span></div><div role="list" aria-label="日ごとの就寝と起床">${rows}</div></div>`;
 }
 function durationChart(stats, expanded) {
   const scale = Math.max(state.goals.duration, ...stats.rows.map(row => row.total ?? 0));
   const rows = stats.rows.map(row => `<div class="duration-row" role="listitem">
-    <span>${shortDate(row.date)}</span><div class="duration-track" aria-hidden="true">${row.total > 0 ? `<div class="duration-fill" style="width:${100 * row.total / scale}%"></div>` : ""}</div><span class="row-note">${row.status === "none" ? "0時間" : rowStatus(row)}</span>
+    <span>${shortDate(row.date)}</span><div class="duration-track" aria-hidden="true">${row.total > 0 ? `<div class="duration-fill" style="width:${100 * row.total / scale}%"></div>` : ""}</div><span class="row-note">${rowStatus(row)}</span>
   </div>`).join("");
   return `<details class="duration-list" id="duration-chart"${expanded ? " open" : ""}><summary>日ごとの睡眠時間を表示</summary><div class="duration-rows" role="list">${rows}</div></details>`;
 }
+function renderStatisticsMonthPicker(today) {
+  const currentMonth = today.slice(0, 7);
+  if (selectedStatsMonth > currentMonth) selectedStatsMonth = currentMonth;
+  const selected = selectedStatsMonth ?? currentMonth;
+  const year = Number(selected.slice(0, 4));
+  const latestYear = Number(today.slice(0, 4));
+  const earliestYear = Object.keys(state.records)
+    .reduce((earliest, date) => Math.min(earliest, Number(date.slice(0, 4))), year);
+  const yearSelect = $("stats-year");
+  const monthSelect = $("stats-month");
+  yearSelect.innerHTML = Array.from({ length: latestYear - earliestYear + 1 }, (_, index) => {
+    const choice = latestYear - index;
+    return `<option value="${choice}">${choice}年</option>`;
+  }).join("");
+  yearSelect.value = String(year);
+  const lastMonth = year === latestYear ? Number(currentMonth.slice(5)) : 12;
+  monthSelect.innerHTML = Array.from({ length: lastMonth }, (_, index) => {
+    const month = index + 1;
+    const value = String(month).padStart(2, "0");
+    return `<option value="${value}">${month}月</option>`;
+  }).join("");
+  monthSelect.value = selected.slice(5);
+  return selected;
+}
 function renderStatistics() {
-  const stats = model.summarize(state, currentDay(), days);
-  const prior = model.summarize(state, model.shift(currentDay(), -days), days);
+  const today = currentDay();
+  const month = renderStatisticsMonthPicker(today);
+  const { end, count } = model.monthWindow(month, today);
+  const stats = model.summarize(state, end, count);
+  const priorEnd = model.shift(month + "-01", -1);
+  const prior = model.summarize(state, priorEnd, Number(priorEnd.slice(-2)));
   const trend = stats.average != null && prior.average != null
-    ? ` · 前の期間 ${signedDifference(stats.average - prior.average)}` : "";
-  const availability = [stats.missing && `未記録${stats.missing}日`, stats.incomplete && `時刻不足${stats.incomplete}日`].filter(Boolean).join("・");
+    ? ` · 前月 ${signedDifference(stats.average - prior.average)}` : "";
+  const availability = [stats.missing && `未計測${stats.missing}日`, stats.incomplete && `時刻不足${stats.incomplete}日`].filter(Boolean).join("・");
   const balance = stats.balance === null ? `—${availability ? "（" + availability + "）" : ""}`
     : Math.abs(stats.balance) < 0.5 ? "目標どおり" : stats.balance < 0 ? `あと ${mins(-stats.balance)}` : `${mins(stats.balance)} 多い`;
   const expanded = $("duration-chart")?.open ?? false;
   $("statistics").innerHTML = `<div class="metrics">
-    ${statCard("平均睡眠時間", mins(stats.average), (stats.sleeps ? `睡眠あり ${stats.sleeps}日` : "睡眠の記録がまだありません") + trend, true)}
-    ${statCard("平均就寝", stats.averageBed === null ? "—" : model.clock(stats.averageBed), score(stats.bedTarget))}
-    ${statCard("平均起床", stats.averageWake === null ? "—" : model.clock(stats.averageWake), score(stats.wakeTarget))}
-    ${statCard("期間の睡眠合計", mins(stats.total), `${stats.tracked}/${days}日分 · 徹夜 ${stats.zeros}日`)}
+    ${statCard("平均睡眠時間", mins(stats.average), (stats.sleeps ? `${stats.sleeps}日分の平均` : "未計測") + trend, true)}
+    ${statCard("平均就寝時刻", stats.averageBed === null ? "—" : model.clock(stats.averageBed), score(stats.bedTarget))}
+    ${statCard("平均起床時刻", stats.averageWake === null ? "—" : model.clock(stats.averageWake), score(stats.wakeTarget))}
   </div>${timeline(stats)}${durationChart(stats, expanded)}
   <div class="period-extra">
-    <div><p class="muted">期間の目標（1日 ${mins(state.goals.duration)}）</p><strong class="num">${mins(state.goals.duration * days)}</strong></div>
-    <div><p class="muted">期間の合計と目標との差</p><strong class="num">${balance}</strong></div>
+    <div><p class="muted">目標（${count}日分）</p><strong class="num">${mins(state.goals.duration * count)}</strong></div>
+    <div><p class="muted">目標との差</p><strong class="num">${balance}</strong></div>
   </div>`;
 }
 function renderHistory() {
@@ -614,7 +757,7 @@ function renderHistory() {
     const main = row.sessions.find(session => session.kind === "main") ?? row.sessions[0];
     const from = main?.start == null ? "—" : model.time(new Date(main.start));
     const to = main?.end == null ? "—" : model.time(new Date(main.end));
-    const status = row.status === "none" ? "寝なかった"
+    const status = row.status === "missing" ? "—"
       : `${from} 〜 ${to}${row.sessions.length > 1 ? ` · ${row.sessions.length}区間` : ""}`;
     return `<button type="button" class="history-button" data-date="${escapeText(date)}" aria-label="${escapeText(longDate(date) + "の記録を編集")}">
       <time datetime="${escapeText(date)}">${shortDate(date)} <span class="muted">${date.slice(0, 4)}</span></time>
@@ -634,8 +777,12 @@ function render() {
   }
 }
 function setView(next) {
+  if (next === "today" && view !== "today") {
+    selectedDailyKey = null;
+    dailySignature = null;
+  }
   view = next;
-  $("page-title").textContent = { today: "今日の記録", stats: "睡眠の統計", history: "睡眠の履歴" }[view];
+  $("page-title").textContent = { today: "睡眠の記録", stats: "睡眠の統計", history: "睡眠の履歴" }[view];
   $("today-date").hidden = view !== "today";
   $("today-panel").hidden = view !== "today";
   $("stats-panel").hidden = view !== "stats";
@@ -663,44 +810,86 @@ function saveAndRender(next, text) {
   render();
   return true;
 }
-function sessionEditor(session) {
+function openBackup() {
+  pendingBackup = null;
+  $("backup-file").value = "";
+  $("backup-feedback").textContent = "";
+  $("backup-error").textContent = "";
+  $("import-backup").disabled = true;
+  $("backup-dialog").showModal();
+}
+function exportBackup() {
+  if (!refreshState()) {
+    $("backup-error").textContent = "端末の記録を読み出せませんでした。";
+    return;
+  }
+  const backup = model.createBackup(state, Date.now());
+  const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `nemuri-log-backup-${currentDay()}.json`;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
+}
+function backupSummary({ added, duplicates, restoreGoals }) {
+  return `追加 ${added}日、重複 ${duplicates}日${restoreGoals ? "。目標も復元します。" : "。"}`;
+}
+async function prepareBackup() {
+  const input = $("backup-file");
+  const file = input.files[0];
+  pendingBackup = null;
+  $("import-backup").disabled = true;
+  $("backup-feedback").textContent = "";
+  $("backup-error").textContent = "";
+  if (!file) return;
+  $("backup-feedback").textContent = "ファイルを読み込んでいます。";
+  const stillSelected = () => $("backup-dialog").open && input.files[0] === file;
+  try {
+    const text = await file.text();
+    if (!stillSelected()) return;
+    const backup = model.parseBackup(text);
+    if (!refreshState()) throw new Error("端末の記録を確認できませんでした。");
+    pendingBackup = backup;
+    const plan = model.mergeBackup(state, backup);
+    $("backup-feedback").textContent = backupSummary(plan);
+    $("import-backup").disabled = plan.added === 0 && !plan.restoreGoals;
+  } catch (error) {
+    if (!stillSelected()) return;
+    $("backup-feedback").textContent = "";
+    $("backup-error").textContent = error instanceof Error ? error.message : "ファイルを読み込めませんでした。";
+  }
+}
+function restoreBackup() {
+  if (!$("backup-dialog").open || !pendingBackup) return;
+  const plan = model.mergeBackup(state, pendingBackup);
+  if (!plan.added && !plan.restoreGoals) {
+    $("backup-feedback").textContent = backupSummary(plan);
+    $("import-backup").disabled = true;
+    return;
+  }
+  const message = `記録を ${plan.added}日分復元しました。${plan.restoreGoals ? "目標も復元しました。" : ""}`;
+  if (saveAndRender(plan.next, message)) $("backup-dialog").close();
+  else $("backup-error").textContent = "この端末に復元できませんでした。";
+}
+function sessionEditor(session, label) {
   const field = document.createElement("fieldset");
   field.className = "interval-editor";
   const originalStart = model.localValue(session.start);
   const originalEnd = model.localValue(session.end);
   field.originalSession = session;
-  field.innerHTML = `<legend>睡眠の区間</legend>
-    <label class="form-group">種類<select data-field="kind">
-      <option value="main"${session.kind === "main" ? " selected" : ""}>主な睡眠</option>
-      <option value="nap"${session.kind === "nap" ? " selected" : ""}>昼寝・分割睡眠</option>
-    </select></label>
-    <div class="form-grid times" style="margin-top:8px">
+  field.innerHTML = `<legend>${label}</legend>
+    <div class="form-grid times">
       <label class="form-group">就寝<input type="datetime-local" data-field="start" value="${originalStart}"></label>
       <label class="form-group">起床<input type="datetime-local" data-field="end" value="${originalEnd}"></label>
     </div>
     <details class="details"${session.awake ? " open" : ""}><summary>起きていた時間を引く</summary>
       <div class="form-grid"><label class="form-group">差し引く時間（分）<input type="number" min="0" step="1" data-field="awake" value="${session.awake || ""}"></label></div>
       <p class="help">寝つくまでや、途中で目が覚めていた時間の合計。</p>
-    </details>
-    <button class="remove-session" type="button">この区間を外す</button>`;
-  field.querySelector(".remove-session").addEventListener("click", () => {
-    field.remove();
-    if (!$("interval-editor").children.length) addSession();
-    $("add-session").focus();
-  });
+    </details>`;
   return field;
-}
-function addSession(session = emptySession("main")) {
-  const field = sessionEditor(session);
-  $("interval-editor").append(field);
-  return field;
-}
-function selectKind() {
-  const sleeping = $("record-kind").value === "sleep";
-  $("sleep-fields").hidden = !sleeping;
-  $("none-hint").hidden = sleeping;
-  $("sleep-fields").querySelectorAll("input, select").forEach(element => { element.disabled = !sleeping; });
-  $("save-error").textContent = "";
 }
 function deleteMode(enabled = false) {
   $("delete-confirm").hidden = !enabled;
@@ -711,14 +900,13 @@ function loadEditor(date, options = {}) {
   editorContext = { date, original: JSON.stringify(existing ?? null), pending: options.pending ?? null };
   $("record-date").value = date;
   $("record-date").max = currentDay();
-  $("record-kind").value = options.markNone ? "none" : options.sessions?.length ? "sleep" : existing?.kind ?? "sleep";
   $("editor-heading").textContent = existing ? "睡眠の記録を編集" : "睡眠を記録";
-  $("interval-editor").replaceChildren();
-  const sessions = options.sessions ?? existing?.sessions ?? [emptySession("main")];
-  sessions.forEach(session => addSession(session));
+  const sessions = options.sessions ?? existing?.sessions ?? [emptySession()];
+  $("interval-editor").replaceChildren(...sessions.map((session, index) =>
+    sessionEditor(session, sessions.length === 1 ? "睡眠時刻" : `保存済みの区間 ${index + 1}`)));
   $("show-delete").hidden = !existing;
   deleteMode();
-  selectKind();
+  $("save-error").textContent = "";
 }
 function openEditor(date, options = {}) {
   if ($("editor").open) return;
@@ -726,7 +914,6 @@ function openEditor(date, options = {}) {
   $("editor").showModal();
 }
 function readEditor() {
-  if ($("record-kind").value === "none") return { kind: "none" };
   const sessions = Array.from($("interval-editor").children).map(field => {
     const value = name => field.querySelector(`[data-field="${name}"]`).value;
     const stamp = name => {
@@ -738,7 +925,7 @@ function readEditor() {
       if (converted == null) throw new Error("入力した日付と時刻を確認してください。");
       return converted;
     };
-    return { kind: value("kind"), start: stamp("start"), end: stamp("end"), awake: Number(value("awake")) };
+    return { kind: field.originalSession.kind, start: stamp("start"), end: stamp("end"), awake: Number(value("awake")) };
   });
   return { kind: "sleep", sessions };
 }
@@ -759,56 +946,67 @@ function saveEditor() {
   if (error) { $("save-error").textContent = error; return; }
   const fromPending = state.pending !== null && state.pending === editorContext.pending;
   const fields = Array.from($("interval-editor").children);
-  const consumed = fromPending && (record.kind === "none" || record.sessions.some((session, index) =>
-    fields[index].originalSession.start === editorContext.pending && model.bounded(session)));
-  const next = { ...state, pending: consumed ? null : state.pending, records: { ...state.records, [date]: record } };
-  const message = record.kind === "none" ? "「寝なかった」と記録しました。" : `${shortDate(date)} の記録を保存しました。`;
+  const consumed = fromPending && record.sessions.some((session, index) =>
+    fields[index].originalSession.start === editorContext.pending && model.bounded(session));
+  const next = { ...state, records: { ...state.records, [date]: record } };
+  if (consumed) {
+    next.pending = null;
+    next.previousPending = null;
+  }
+  const message = `${shortDate(date)} の記録を保存しました。`;
   if (saveAndRender(next, message)) $("editor").close();
 }
 function openTodayEditor() {
   const date = currentDay();
   if (state.pending === null) { openEditor(date); return; }
-  const session = { ...emptySession("main"), start: state.pending };
-  openEditor(date, { pending: state.pending, sessions: upsertPendingSession(state.records[date], session) });
+  const session = { ...emptySession(), start: state.pending };
+  openEditor(date, { pending: state.pending, sessions: replaceNightSession(state.records[date], session) });
 }
-function upsertPendingSession(existing, session) {
+function replaceNightSession(existing, session) {
   const sessions = [...(existing?.sessions ?? [])];
-  const matching = sessions.findIndex(item => item.start === session.start && item.end === null);
-  if (matching === -1) sessions.push(session);
-  else sessions[matching] = { ...sessions[matching], end: session.end };
+  const mainIndex = sessions.findIndex(item => item.kind === "main");
+  if (mainIndex === -1) sessions.unshift(session);
+  else sessions[mainIndex] = session;
   return sessions;
 }
 function markBed(stamp) {
   const previous = state.pending;
   const display = model.time(new Date(stamp));
-  saveAndRender({ ...state, pending: stamp }, previous === null
+  const saved = saveAndRender({ ...state, pending: stamp, previousPending: previous }, previous === null
     ? `就寝開始を ${display} に記録しました。` : `就寝開始を ${display} に更新しました。`);
+  if (saved && selectedDailyKey !== "pending") scrollDailyTo($("daily-track").children.length - 1);
+}
+function cancelPending() {
+  if (state.pending === null) return;
+  const previous = state.previousPending ?? null;
+  const message = previous === null ? "就寝の入力を取り消しました。"
+    : `就寝を ${model.time(new Date(previous))} に戻しました。`;
+  const saved = saveAndRender({ ...state, pending: previous, previousPending: null }, message);
+  if (saved && previous !== null && selectedDailyKey !== "pending") scrollDailyTo($("daily-track").children.length - 1);
 }
 function markWake(stamp) {
-  const date = model.day(new Date(stamp));
+  const instant = new Date(stamp);
+  const date = model.day(instant);
   const existing = state.records[date];
-  if (state.pending === null) {
-    if (!existing) {
-      openEditor(date, { sessions: [{ ...emptySession("main"), end: stamp }] });
-    } else {
-      const sessions = [...(existing.sessions ?? [])];
-      const unfinished = sessions.findIndex(session => session.start != null && session.end === null);
-      if (unfinished !== -1) sessions[unfinished] = { ...sessions[unfinished], end: stamp };
-      openEditor(date, { sessions });
-    }
+  const previous = existing?.sessions?.find(session => session.kind === "main");
+  const night = state.pending === null ? previous ?? emptySession() : { ...emptySession(), start: state.pending };
+  const wakeOnly = { ...emptySession(), end: stamp };
+  let session = { ...night, end: stamp };
+  let record = { kind: "sleep", sessions: replaceNightSession(existing, session) };
+  let error = model.validateRecord(date, record, state.records, Date.now());
+  if (error && session.start !== null) {
+    session = wakeOnly;
+    record = { kind: "sleep", sessions: replaceNightSession(existing, session) };
+    error = model.validateRecord(date, record, state.records, Date.now());
+  }
+  if (error) {
+    announce(`起床を保存できませんでした。${error}`);
     return;
   }
-  const session = { ...emptySession("main"), start: state.pending, end: stamp };
-  const sessions = upsertPendingSession(existing, session);
-  const record = { kind: "sleep", sessions };
-  const error = model.validateRecord(date, record, state.records, Date.now());
-  if (existing?.kind === "none" || error) {
-    openEditor(date, { pending: state.pending, sessions });
-    $("save-error").textContent = error || "この日は「寝なかった」と記録済みです。内容を確認して保存してください。";
-    return;
-  }
-  const next = { ...state, pending: null, records: { ...state.records, [date]: record } };
-  saveAndRender(next, `起床を ${model.time(new Date(stamp))} に記録しました。`);
+  const next = { ...state, pending: null, previousPending: null, records: { ...state.records, [date]: record } };
+  const note = session.start === null ? "就寝時刻は「時刻を入力」で追加できます。" : "";
+  const saved = saveAndRender(next, `起床を ${model.time(instant)} に記録しました。${note}`);
+  if (saved && selectedDailyKey !== date) scrollDailyTo($("daily-track").children.length - 1);
 }
 function openSettings() {
   $("settings-bed").value = state.goals.bed;
@@ -831,11 +1029,22 @@ document.querySelector(".nav").addEventListener("click", event => {
   const button = event.target.closest("[data-view]");
   if (button) setView(button.dataset.view);
 });
-document.querySelector(".segmented").addEventListener("click", event => {
-  const button = event.target.closest("[data-range]");
-  if (!button) return;
-  days = Number(button.dataset.range);
-  document.querySelectorAll("[data-range]").forEach(item => item.setAttribute("aria-pressed", String(item === button)));
+$("daily-track").addEventListener("scroll", event => {
+  const track = event.currentTarget;
+  const [first, second] = track.children;
+  if (!second) return;
+  const spacing = second.offsetLeft - first.offsetLeft;
+  if (!spacing) return;
+  const index = Math.max(0, Math.round(track.scrollLeft / spacing));
+  if (track.children[index]?.dataset.key !== selectedDailyKey) updateDailyPosition(index);
+}, { passive: true });
+$("daily-track").addEventListener("keydown", event => {
+  if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+  event.preventDefault();
+  moveDaily(event.key === "ArrowRight" ? 1 : -1);
+});
+$("stats-month-picker").addEventListener("change", () => {
+  selectedStatsMonth = `${$("stats-year").value}-${$("stats-month").value}`;
   renderStatistics();
 });
 $("sleep-now").addEventListener("click", () => {
@@ -847,9 +1056,12 @@ $("wake-now").addEventListener("click", () => {
   withLatest(() => markWake(stamp));
 });
 $("manual-today").addEventListener("click", () => withLatest(openTodayEditor));
-$("no-sleep").addEventListener("click", () => withLatest(() => openEditor(currentDay(), { markNone: true, pending: state.pending })));
-$("cancel-pending").addEventListener("click", () => withLatest(() => saveAndRender({ ...state, pending: null }, "就寝の入力を取り消しました。")));
+$("cancel-pending").addEventListener("click", () => withLatest(cancelPending));
 $("add-record").addEventListener("click", () => withLatest(() => openEditor(currentDay())));
+$("open-backup").addEventListener("click", openBackup);
+$("export-backup").addEventListener("click", exportBackup);
+$("backup-file").addEventListener("change", prepareBackup);
+$("import-backup").addEventListener("click", () => withLatest(restoreBackup));
 $("history-list").addEventListener("click", event => {
   const button = event.target.closest("[data-date]");
   if (button) withLatest(() => openEditor(button.dataset.date));
@@ -862,8 +1074,6 @@ $("record-date").addEventListener("change", event => {
     if ($("editor").open && $("record-date").value === date) loadEditor(date);
   });
 });
-$("record-kind").addEventListener("change", selectKind);
-$("add-session").addEventListener("click", () => addSession(emptySession("nap")).querySelector("select").focus());
 $("editor-form").addEventListener("submit", event => {
   event.preventDefault();
   withLatest(() => { if ($("editor").open) saveEditor(); });
