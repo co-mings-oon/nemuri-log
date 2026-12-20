@@ -169,9 +169,6 @@ h3 { font-size: 14px; }
 .interval { position: absolute; top: 8px; height: 8px; border-radius: 2px; background: var(--data); min-width: 2px; }
 .row-note { white-space: nowrap; color: var(--muted); text-align: right; }
 .row-incomplete .row-note { color: var(--warning); }
-.period-extra { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 15px; }
-.period-extra > div { border-top: 1px solid var(--faint); padding-top: 9px; font-size: 13px; }
-.period-extra strong { display: block; color: var(--accent-text); font-size: 14px; margin-top: 2px; }
 .duration-list { margin-top: 11px; }
 .duration-list summary { cursor: pointer; font-size: 13px; color: var(--accent-text); width: fit-content; text-underline-offset: 3px; }
 .duration-list summary:hover { text-decoration: underline; }
@@ -418,15 +415,12 @@ const SleepLog = (() => {
     const sleeps = rows.filter(row => row.status === "sleep");
     const beds = rows.filter(row => row.bed != null).map(row => row.bed);
     const wakes = rows.filter(row => row.wake != null).map(row => row.wake);
-    const total = sleeps.length ? sleeps.reduce((sum, row) => sum + row.total, 0) : null;
     return {
-      rows, target, sleeps: sleeps.length, total,
+      rows, target, sleeps: sleeps.length,
       missing: rows.filter(row => row.status === "missing").length,
-      incomplete: rows.filter(row => row.status === "incomplete").length,
       average: mean(sleeps.map(row => row.total)), averageBed: mean(beds), averageWake: mean(wakes),
       bedTarget: [beds.filter(value => value <= target.bed).length, beds.length],
-      wakeTarget: [wakes.filter(value => value <= target.wake).length, wakes.length],
-      balance: sleeps.length === count ? total - state.goals.duration * count : null
+      wakeTarget: [wakes.filter(value => value <= target.wake).length, wakes.length]
     };
   }
   function validateRecord(date, record, records, now) {
@@ -736,19 +730,12 @@ function renderStatistics() {
   const prior = model.summarize(state, priorEnd, Number(priorEnd.slice(-2)));
   const trend = stats.average != null && prior.average != null
     ? ` · 前月 ${signedDifference(stats.average - prior.average)}` : "";
-  const availability = [stats.missing && `未計測${stats.missing}日`, stats.incomplete && `時刻不足${stats.incomplete}日`].filter(Boolean).join("・");
-  const balance = stats.balance === null ? `—${availability ? "（" + availability + "）" : ""}`
-    : Math.abs(stats.balance) < 0.5 ? "目標どおり" : stats.balance < 0 ? `あと ${mins(-stats.balance)}` : `${mins(stats.balance)} 多い`;
   const expanded = $("duration-chart")?.open ?? false;
   $("statistics").innerHTML = `<div class="metrics">
     ${statCard("平均睡眠時間", mins(stats.average), (stats.sleeps ? `${stats.sleeps}日分の平均` : "未計測") + trend, true)}
     ${statCard("平均就寝時刻", stats.averageBed === null ? "—" : model.clock(stats.averageBed), score(stats.bedTarget))}
     ${statCard("平均起床時刻", stats.averageWake === null ? "—" : model.clock(stats.averageWake), score(stats.wakeTarget))}
-  </div>${timeline(stats)}${durationChart(stats, expanded)}
-  <div class="period-extra">
-    <div><p class="muted">目標（${count}日分）</p><strong class="num">${mins(state.goals.duration * count)}</strong></div>
-    <div><p class="muted">目標との差</p><strong class="num">${balance}</strong></div>
-  </div>`;
+  </div>${timeline(stats)}${durationChart(stats, expanded)}`;
 }
 function renderHistory() {
   const entries = Object.entries(state.records).sort(([left], [right]) => right.localeCompare(left));
