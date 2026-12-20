@@ -169,13 +169,6 @@ h3 { font-size: 14px; }
 .interval { position: absolute; top: 8px; height: 8px; border-radius: 2px; background: var(--data); min-width: 2px; }
 .row-note { white-space: nowrap; color: var(--muted); text-align: right; }
 .row-incomplete .row-note { color: var(--warning); }
-.duration-list { margin-top: 11px; }
-.duration-list summary { cursor: pointer; font-size: 13px; color: var(--accent-text); width: fit-content; text-underline-offset: 3px; }
-.duration-list summary:hover { text-decoration: underline; }
-.duration-rows { display: grid; gap: 5px; margin-top: 10px; }
-.duration-row { display: grid; grid-template-columns: 54px minmax(0, 1fr) 68px; gap: 7px; align-items: center; font-size: 11px; }
-.duration-track { height: 7px; background: var(--selected); border-radius: 2px; overflow: hidden; }
-.duration-fill { height: 100%; background: var(--data); border-radius: 2px; }
 .history-list { border-top: 1px solid var(--edge); }
 .history-button { display: grid; grid-template-columns: minmax(85px, .65fr) minmax(0, 1fr) auto auto; gap: 12px; align-items: center; text-align: left; width: 100%; padding: 10px 5px; border-bottom: 1px solid var(--faint); min-height: 48px; font-size: 13px; }
 .history-button:hover { background: var(--selected); }
@@ -228,7 +221,7 @@ dialog::backdrop { background: var(--backdrop); }
   .metric:first-child { grid-column: 1 / -1; }
   .metric:nth-child(2) { border-left: 0; padding-left: 0; }
   .metric:nth-child(n+2) { border-top: 1px solid var(--faint); }
-  .axis, .timeline-row, .duration-row { grid-template-columns: 38px minmax(0, 1fr) 53px; gap: 4px; }
+  .axis, .timeline-row { grid-template-columns: 38px minmax(0, 1fr) 53px; gap: 4px; }
   .timeline-row { font-size: 11px; }
   .history-button { grid-template-columns: minmax(60px, .6fr) minmax(0, 1fr) auto auto; gap: 5px; padding: 8px 4px; font-size: 12px; }
   .form-grid.times { grid-template-columns: 1fr; }
@@ -690,13 +683,6 @@ function timeline(stats) {
   return `<div class="chart-meta"><h3>日ごとの就寝と起床</h3><div class="legend"><span>就寝〜起床</span><span>目標時刻</span></div></div>
     <div class="timeline"><div class="axis" aria-hidden="true"><span></span><div class="axis-scale num">${tickLabels}</div><span></span></div><div role="list" aria-label="日ごとの就寝と起床">${rows}</div></div>`;
 }
-function durationChart(stats, expanded) {
-  const scale = Math.max(state.goals.duration, ...stats.rows.map(row => row.total ?? 0));
-  const rows = stats.rows.map(row => `<div class="duration-row" role="listitem">
-    <span>${shortDate(row.date)}</span><div class="duration-track" aria-hidden="true">${row.total > 0 ? `<div class="duration-fill" style="width:${100 * row.total / scale}%"></div>` : ""}</div><span class="row-note">${rowStatus(row)}</span>
-  </div>`).join("");
-  return `<details class="duration-list" id="duration-chart"${expanded ? " open" : ""}><summary>日ごとの睡眠時間を表示</summary><div class="duration-rows" role="list">${rows}</div></details>`;
-}
 function renderStatisticsMonthPicker(today) {
   const currentMonth = today.slice(0, 7);
   if (selectedStatsMonth > currentMonth) selectedStatsMonth = currentMonth;
@@ -730,12 +716,11 @@ function renderStatistics() {
   const prior = model.summarize(state, priorEnd, Number(priorEnd.slice(-2)));
   const trend = stats.average != null && prior.average != null
     ? ` · 前月 ${signedDifference(stats.average - prior.average)}` : "";
-  const expanded = $("duration-chart")?.open ?? false;
   $("statistics").innerHTML = `<div class="metrics">
     ${statCard("平均睡眠時間", mins(stats.average), (stats.sleeps ? `${stats.sleeps}日分の平均` : "未計測") + trend, true)}
     ${statCard("平均就寝時刻", stats.averageBed === null ? "—" : model.clock(stats.averageBed), score(stats.bedTarget))}
     ${statCard("平均起床時刻", stats.averageWake === null ? "—" : model.clock(stats.averageWake), score(stats.wakeTarget))}
-  </div>${timeline(stats)}${durationChart(stats, expanded)}`;
+  </div>${timeline(stats)}`;
 }
 function renderHistory() {
   const entries = Object.entries(state.records).sort(([left], [right]) => right.localeCompare(left));
